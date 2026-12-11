@@ -1,0 +1,62 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Paquetes{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Paquetes de {{ coin_name }}</h1></div>
+<p class="muted">Un paquete es una cantidad de {{ coin_name }} que se <strong>regala o asigna</strong> (bonos de socio, invitaciones,
+  promociones…). Cada paquete asignado va a su propio contenedor dentro del monedero y puede caducar.
+  Lo que se recarga pagando va siempre al contenedor «Saldo» y no caduca nunca.
+  Para asignarlos: <a href="{{ url_for('admin.users') }}">Usuarios</a> → marca usuarios → «Asignar paquete».</p>
+
+{% set p = edit %}
+<form method="post" class="card form-grid" id="package-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% if p %}<input type="hidden" name="id" value="{{ p.id }}">{% endif %}
+  <h2 class="full">{{ 'Editar «' ~ p.name ~ '»' if p else 'Nuevo paquete' }}</h2>
+  <label>Nombre <input name="name" value="{{ p.name if p else '' }}" required placeholder="Bono fiestas 2026"></label>
+  <label>{{ coin_name|capitalize }} <input name="tokens" type="number" min="1" step="1" value="{{ p.tokens if p else '' }}" required></label>
+  <label>Caducidad
+    <select name="expiry_mode" class="expiry-mode-pkg">
+      <option value="none" {{ 'selected' if p and p.expiry_mode == 'none' }}>Sin caducidad</option>
+      <option value="days" {{ 'selected' if p and p.expiry_mode == 'days' }}>X días desde que se asigna</option>
+      <option value="date" {{ 'selected' if p and p.expiry_mode == 'date' }}>Hasta una fecha fija</option>
+    </select>
+  </label>
+  <label data-show="days">Días de validez <input name="expiry_days" type="number" min="1" step="1" value="{{ p.expiry_days if p and p.expiry_days else '' }}"></label>
+  <label data-show="date">Caduca el <input name="expiry_date" type="date" value="{{ p.expiry_date.isoformat() if p and p.expiry_date else '' }}"></label>
+  <label class="full">Descripción (opcional) <input name="description" value="{{ p.description if p and p.description else '' }}"></label>
+  <label class="check"><input type="checkbox" name="transferable" {{ 'checked' if p and p.transferable }}>
+    <span><strong>Traspasable</strong> — quien lo recibe puede enviarlo a otros usuarios (llega con la misma caducidad)</span></label>
+  {% if p %}<label class="check"><input type="checkbox" name="active" {{ 'checked' if p.active }}><span><strong>Activo</strong></span></label>{% endif %}
+  <div class="full">
+    <button class="btn btn-primary" type="submit">{{ 'Guardar cambios' if p else 'Crear paquete' }}</button>
+    {% if p %}<a class="btn btn-ghost" href="{{ url_for('admin.packages') }}">Cancelar</a>{% endif %}
+  </div>
+</form>
+
+<div class="card table-wrap">
+<table class="table">
+  <thead><tr><th>Paquete</th><th class="num">{{ coin_name|capitalize }}</th><th>Caducidad</th><th>Traspasable</th><th>Estado</th><th></th></tr></thead>
+  <tbody>
+  {% for p in packages %}
+  <tr class="{{ 'row-annulled' if not p.active }}">
+    <td><strong>{{ p.name }}</strong>{% if p.description %}<br><span class="muted small">{{ p.description }}</span>{% endif %}</td>
+    <td class="num">{{ p.tokens }}</td>
+    <td class="small">{{ p.expiry_label }}</td>
+    <td>{{ 'Sí' if p.transferable else 'No' }}</td>
+    <td>{{ 'Activo' if p.active else 'Desactivado' }}</td>
+    <td><a class="btn btn-ghost btn-xs" href="{{ url_for('admin.packages', editar=p.id) }}">Editar</a></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6" class="muted">Todavía no hay paquetes.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<script>
+(function () {
+  var sel = document.querySelector(".expiry-mode-pkg");
+  function sync() { document.querySelectorAll("[data-show]").forEach(function (el) { el.hidden = el.dataset.show !== sel.value; }); }
+  sel.addEventListener("change", sync); sync();
+})();
+</script>
+{% endblock %}

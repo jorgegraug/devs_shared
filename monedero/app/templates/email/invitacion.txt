@@ -1,0 +1,25 @@
+Hola, {{ user.name }}:
+
+{{ org }} te ha dado de alta en su monedero virtual: podrás recargar {{ coin }} y pagar con el móvil enseñando un código QR.
+
+1. CREA TU CONTRASEÑA
+Tu usuario es: {{ user.username }} (también puedes entrar con tu email).
+Abre este enlace (sirve una sola vez y caduca en 14 días):
+{{ links.action }}
+
+2. INSTALA LA APP EN TU MÓVIL
+
+Android:
+  - Descarga la app desde el móvil: {{ links.apk }}
+  - Abre el fichero descargado. Si lo pide, permite instalar apps de este origen. Pulsa Instalar.
+  - O bien: abre {{ links.base }} con Chrome, menú ⋮ → Instalar aplicación.
+
+iPhone / iPad:
+  - Abre {{ links.base }} con Safari.
+  - Pulsa Compartir (cuadrado con flecha) → Añadir a pantalla de inicio.
+
+3. PAGA CON EL MÓVIL
+Recarga {{ coin }} en el punto de recarga y, para pagar, enseña tu código QR desde la app.
+Más ayuda: {{ links.app }}
+
+Si no esperabas este correo, puedes ignorarlo.

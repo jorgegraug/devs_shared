@@ -1,0 +1,167 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Copias de seguridad{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Copias de seguridad</h1>
+  <form method="post" action="{{ url_for('admin.backup_now') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    {% if s.backup_offsite_email and s.backup_password %}<input type="hidden" name="offsite" value="1">{% endif %}
+    <button class="btn btn-primary" type="submit">Hacer copia ahora</button>
+  </form>
+</div>
+
+{% if warning %}<div class="warn-banner">⚠ {{ warning }}</div>{% endif %}
+
+<div class="tiles">
+  <div class="tile"><span class="label">Última copia correcta</span>
+    <strong>{{ last_ok.created_at.strftime('%d/%m %H:%M') if last_ok else '—' }}</strong>
+    <span class="muted small">{{ (last_ok.size // 1024 ~ ' KB') if last_ok and last_ok.size else 'todavía ninguna' }}</span></div>
+  <div class="tile"><span class="label">Programación</span>
+    <strong class="small-strong">{{ schedule if s.backup_enabled == '1' else 'Desactivadas' }}</strong>
+    <span class="muted small">{% if s.backup_enabled == '1' %}próxima: {{ next_slot.strftime('%d/%m %H:%M') }}{% endif %}</span></div>
+  <div class="tile"><span class="label">Copias guardadas</span><strong>{{ files|length }}</strong>
+    <span class="muted small">{{ (files|sum(attribute='size')) // 1024 }} KB en total</span></div>
+  <div class="tile"><span class="label">Copia fuera del servidor</span>
+    <strong class="small-strong">{{ 'Por correo, cifrada' if s.backup_offsite_email and s.backup_password else 'No configurada' }}</strong>
+    <span class="muted small">{{ s.backup_offsite_email or 'recomendado' }}</span></div>
+</div>
+
+<div class="grid-2">
+  <form method="post" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Programación</h2>
+    <label class="check"><input type="checkbox" name="backup_enabled" {{ 'checked' if s.backup_enabled == '1' }}>
+      <span><strong>Hacer copias automáticas</strong></span></label>
+    <div class="form-grid inner">
+      <label>Frecuencia
+        <select name="backup_frequency" id="bfreq">{% for k, v in frequencies.items() %}<option value="{{ k }}" {{ 'selected' if s.backup_frequency == k }}>{{ v }}</option>{% endfor %}</select>
+      </label>
+      <label data-bfreq="semanal">Día
+        <select name="backup_weekday">{% for d in weekdays %}<option value="{{ loop.index0 }}" {{ 'selected' if s.backup_weekday == loop.index0|string }}>{{ d|capitalize }}</option>{% endfor %}</select>
+      </label>
+      <label>Hora {{ '(de referencia)' if s.backup_frequency in ('6h', '12h') else '' }}
+        <select name="backup_hour">{% for h in range(24) %}<option value="{{ h }}" {{ 'selected' if s.backup_hour == h|string }}>{{ '%02d' % h }}:00</option>{% endfor %}</select>
+      </label>
+    </div>
+    <label>Conservar todas las copias de los últimos (días)
+      <input type="number" name="backup_keep_days" min="1" max="365" value="{{ s.backup_keep_days }}">
+      <span class="muted small">Además se guarda la más reciente de cada semana (8 semanas) y de cada mes (12 meses).
+        Las 3 últimas no se borran nunca.</span>
+    </label>
+    <label class="check"><input type="checkbox" name="backup_alert" {{ 'checked' if s.backup_alert == '1' }}>
+      <span>Avisar por correo a la administración si una copia falla</span></label>
+
+    <h2>Copia fuera del servidor (recomendado)</h2>
+    <p class="muted small">Si el servidor se estropea o se pierde, las copias guardadas en él se pierden también. Cada copia
+      puede enviarse además por correo, <strong>cifrada con AES-256</strong>: sin la contraseña nadie puede abrirla.
+      {% if not mail_ok %}<span class="error-text">Necesita el correo configurado (Informes → Servidor de correo).</span>{% endif %}</p>
+    <label>Enviar cada copia a
+      <input type="email" name="backup_offsite_email" value="{{ s.backup_offsite_email }}" placeholder="copias@miasociacion.org" autocapitalize="none">
+    </label>
+    <div class="form-grid inner two">
+      <label>Contraseña de cifrado (mín. 12)
+        <input type="password" name="backup_password" minlength="12" autocomplete="new-password" placeholder="{{ '•••••••• (guardada)' if s.backup_password else '' }}">
+      </label>
+      <label>Repítela
+        <input type="password" name="backup_password2" minlength="12" autocomplete="new-password">
+      </label>
+    </div>
+    <p class="muted small">⚠ <strong>Apúntala en un lugar seguro, fuera del servidor y del correo</strong>: sin ella no se pueden
+      restaurar las copias enviadas. Si la cambias, las copias anteriores siguen necesitando la antigua.</p>
+    <button class="btn btn-primary" type="submit">Guardar</button>
+  </form>
+
+  <div class="stack">
+    <section class="card">
+      <h2>Copias guardadas</h2>
+      <p class="muted small">En <code>{{ folder }}</code> (fuera de la web).</p>
+      {% if files %}
+      <div class="table-wrap">
+      <table class="table">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th class="num">Tamaño</th><th></th></tr></thead>
+        <tbody>
+        {% for f in files[:40] %}
+        <tr>
+          <td class="nowrap">{{ f.date.strftime('%d/%m/%Y %H:%M') }}</td>
+          <td class="small">{{ f.kind }}</td>
+          <td class="num small">{{ f.size // 1024 }} KB</td>
+          <td class="nowrap">
+            <a class="btn btn-ghost btn-xs" href="{{ url_for('admin.backup_download', name=f.name) }}">Descargar</a>
+            <form method="post" action="{{ url_for('admin.backup_verify', name=f.name) }}" style="display:inline">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <button class="btn btn-ghost btn-xs" type="submit">Verificar</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+      </div>
+      {% else %}<p class="muted">Todavía no hay copias. Pulsa «Hacer copia ahora».</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>Historial</h2>
+      {% if logs %}
+      <table class="table">
+        <thead><tr><th>Fecha</th><th>Tipo</th><th>Resultado</th></tr></thead>
+        <tbody>{% for l in logs %}
+          <tr><td class="nowrap small">{{ l.created_at.strftime('%d/%m %H:%M') }}</td><td class="small">{{ l.trigger }}</td>
+            <td class="small">{% if l.ok %}<span class="status-ok">Correcta</span>{% if l.size %} · {{ l.size // 1024 }} KB{% endif %}
+              {% if l.offsite %}<br><span class="muted">Externa: {{ l.offsite }}</span>{% endif %}
+              {% else %}<span class="status-ko">Error</span><br><span class="muted">{{ l.error }}</span>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+      {% else %}<p class="muted">Sin registros.</p>{% endif %}
+    </section>
+  </div>
+</div>
+
+<form method="post" action="{{ url_for('admin.backup_restore') }}" enctype="multipart/form-data" class="card stack" id="restaurar">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Restaurar una copia</h2>
+  <p class="warn-banner">Restaurar sustituye <strong>todos los datos actuales</strong> por los de la copia: se pierde lo ocurrido
+    después. Antes de restaurar se hace automáticamente una copia del estado actual, por si hay que volver atrás.</p>
+  <div class="form-grid inner two">
+    <label>Copia guardada
+      <select name="name"><option value="">— elige una —</option>{% for f in files %}<option value="{{ f.name }}">{{ f.date.strftime('%d/%m/%Y %H:%M') }} · {{ f.kind }}</option>{% endfor %}</select>
+    </label>
+    <label>O sube un fichero (.zip o .cifrado)
+      <input type="file" name="file" accept=".zip,.cifrado,application/zip,application/octet-stream">
+    </label>
+    <label>Contraseña de cifrado (solo para copias .cifrado)
+      <input type="password" name="password" autocomplete="off" placeholder="si está vacía, se usa la guardada">
+    </label>
+    <label>Tu contraseña de administrador
+      <input type="password" name="admin_password" autocomplete="current-password" required>
+    </label>
+    <label>Escribe RESTAURAR para confirmar
+      <input name="confirm" autocomplete="off" required pattern="[Rr][Ee][Ss][Tt][Aa][Uu][Rr][Aa][Rr]">
+    </label>
+  </div>
+  <button class="btn btn-primary" type="submit">Restaurar</button>
+</form>
+
+<section class="card">
+  <h2>¿Qué se guarda y cómo?</h2>
+  <ul class="steps small">
+    <li>La base de datos completa (usuarios, saldos, movimientos, paquetes…), tomada de forma segura aunque haya cobros en curso, más una exportación en formato JSON.</li>
+    <li>La clave secreta, el logo e icono y la <strong>clave de firma de la app Android</strong> (sin ella, los móviles no podrían actualizar la app).</li>
+    <li>Cada copia se comprueba al hacerla (integridad de la base de datos y huella SHA-256 de cada fichero) y se puede volver a verificar en cualquier momento.</li>
+    <li>Antes de cada actualización del programa y antes de restaurar se hace una copia automática.</li>
+    <li>Las copias se lanzan solas con las visitas a la web; para que sean puntuales aunque nadie entre, usa el cron de <a href="{{ url_for('admin.reports') }}">Informes</a>.</li>
+  </ul>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var f = document.getElementById("bfreq");
+  function sync() { document.querySelectorAll("[data-bfreq]").forEach(function (el) { el.hidden = el.dataset.bfreq !== f.value; }); }
+  f.addEventListener("change", sync); sync();
+  document.getElementById("restaurar").addEventListener("submit", function (e) {
+    if (!confirm("¿Seguro que quieres restaurar? Se sustituirán todos los datos actuales.")) e.preventDefault();
+  });
+})();
+</script>
+{% endblock %}

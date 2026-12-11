@@ -1,0 +1,7 @@
+{% extends "email/_layout.html" %}
+{% block heading %}Copia de seguridad{% endblock %}
+{% block body %}
+<p>Adjunta va la copia de seguridad <strong>{{ filename }}</strong>, <strong>cifrada</strong> con la contraseña de las copias (AES-256).</p>
+<p>Guarda este correo: es tu copia fuera del servidor. Para restaurarla: Administración → Copias de seguridad → <em>Restaurar desde un fichero</em>, y la contraseña de las copias.</p>
+<p style="font-size:13px;color:#6a726c;">Sin la contraseña no se puede abrir: anótala en un lugar seguro, distinto de este correo.</p>
+{% endblock %}

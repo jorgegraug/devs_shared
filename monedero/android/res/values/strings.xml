@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Marca de 32 caracteres: el servidor la sustituye por el nombre corto de la asociación -->
+    <string name="app_name">MONEDEROETIQUETAxxxxxxxxxxxxxxxx</string>
+</resources>

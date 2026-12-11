@@ -1,0 +1,43 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Productos{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Productos</h1>
+</div>
+<p class="muted">Aparecen como botones en la pantalla <em>Vender</em> para marcar la venta con un toque y contar las unidades vendidas.
+  Si no defines ninguno, el vendedor escribe el coste de cada venta.</p>
+
+<form method="post" class="card filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input name="name" placeholder="Nombre (p. ej. Café)" required>
+  <input name="price" type="number" min="1" step="1" placeholder="Precio en {{ coin_name }}" required>
+  <input name="position" type="number" step="1" placeholder="Orden" style="max-width:6rem">
+  <button class="btn btn-primary btn-sm" type="submit">Añadir producto</button>
+</form>
+
+<div class="card table-wrap">
+<table class="table">
+  <thead><tr><th>Orden</th><th>Nombre</th><th class="num">Precio</th><th>Activo</th><th></th></tr></thead>
+  <tbody>
+  {% for p in products %}
+  <tr class="{{ 'row-annulled' if not p.active }}">
+    {% set f = 'p' ~ p.id %}
+    <td><input form="{{ f }}" name="position" type="number" step="1" value="{{ p.position }}" style="max-width:5rem" aria-label="Orden"></td>
+    <td><input form="{{ f }}" name="name" value="{{ p.name }}" required aria-label="Nombre"></td>
+    <td class="num"><input form="{{ f }}" name="price" type="number" min="1" step="1" value="{{ p.price }}" style="max-width:6rem" required aria-label="Precio"></td>
+    <td><input form="{{ f }}" type="checkbox" name="active" {{ 'checked' if p.active }} aria-label="Activo"></td>
+    <td>
+      <form method="post" id="{{ f }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="id" value="{{ p.id }}">
+        <button class="btn btn-ghost btn-xs" type="submit">Guardar</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5" class="muted">Sin productos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

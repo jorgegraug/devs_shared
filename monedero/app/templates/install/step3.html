@@ -1,0 +1,18 @@
+{% extends "install/_layout.html" %}
+{% block wizard %}
+<h1>Cuenta de administración</h1>
+<p class="muted">Con esta cuenta entrarás al panel para dar de alta a los socios y ver las estadísticas.
+  Tendrá también permiso para vender y recargar.</p>
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Tu nombre <input name="name" value="{{ request.form.name or '' }}" required autofocus></label>
+  <label>Usuario (para entrar) <input name="username" value="{{ request.form.username or '' }}" autocapitalize="none" spellcheck="false" required></label>
+  <label>Email (opcional) <input name="email" type="email" value="{{ request.form.email or '' }}"></label>
+  <label>Contraseña (mín. 8) <input name="password" type="password" minlength="8" autocomplete="new-password" required></label>
+  <label>Repite la contraseña <input name="confirm" type="password" minlength="8" autocomplete="new-password" required></label>
+  <div class="wizard-nav">
+    <a class="btn btn-ghost" href="{{ url_for('install.organization') }}">Atrás</a>
+    <button class="btn btn-primary" type="submit">Terminar instalación</button>
+  </div>
+</form>
+{% endblock %}

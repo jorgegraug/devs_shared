@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Entrar{% endblock %}
+{% block body_class %}app auth{% endblock %}
+{% block header %}{% endblock %}
+{% block tabbar %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  {% if logo_url() %}<img class="auth-logo is-logo" src="{{ logo_url() }}" alt="{{ org_name }}">{% else %}<img class="auth-logo" src="{{ icon_url('icon-192.png') }}" alt="" width="72" height="72">{% endif %}
+  <h1>Monedero</h1>
+  <p class="muted">{{ org_name }}</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Usuario o email
+      <input name="username" value="{{ username or '' }}" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required autofocus>
+    </label>
+    <label>Contraseña
+      <input name="password" type="password" autocomplete="current-password" required>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Entrar</button>
+  </form>
+  <p class="small"><a href="{{ url_for('auth.forgot') }}">¿Has olvidado tu contraseña?</a></p>
+  <p class="muted small">¿No tienes usuario? Pídelo en la organización.</p>
+  <a class="btn btn-ghost btn-block" href="{{ url_for('main.app_page') }}" data-hide-in-app>Instalar la app en el móvil</a>
+</div>
+{% endblock %}

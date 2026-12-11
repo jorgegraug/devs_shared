@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body_class %}admin{% endblock %}
+{% block main_class %}container wide{% endblock %}
+{% block header %}
+<header class="topbar">
+  <a class="brand" href="{{ url_for('admin.dashboard') }}">
+    {% if logo_url() %}<img class="brand-logo" src="{{ logo_url() }}" alt="">{% else %}<img src="{{ icon_url('icon-192.png') }}" alt="" width="28" height="28">{% endif %}
+    <span>Administración <small>{{ org_name }}</small></span>
+  </a>
+  <a class="btn btn-ghost btn-sm on-dark" href="{{ url_for('main.home') }}">Ir a la app</a>
+</header>
+<nav class="admin-nav" aria-label="Administración">
+  {% set ep = request.endpoint %}
+  <a href="{{ url_for('admin.dashboard') }}" class="{{ 'on' if ep == 'admin.dashboard' }}">Estadísticas</a>
+  <a href="{{ url_for('admin.users') }}" class="{{ 'on' if ep.startswith('admin.user') }}">Usuarios</a>
+  <a href="{{ url_for('admin.transactions') }}" class="{{ 'on' if ep == 'admin.transactions' }}">Movimientos</a>
+  <a href="{{ url_for('admin.packages') }}" class="{{ 'on' if ep == 'admin.packages' }}">Paquetes</a>
+  <a href="{{ url_for('admin.products') }}" class="{{ 'on' if ep == 'admin.products' }}">Productos</a>
+  <a href="{{ url_for('admin.reports') }}" class="{{ 'on' if ep == 'admin.reports' }}">Informes</a>
+  <a href="{{ url_for('admin.backups') }}" class="{{ 'on' if ep.startswith('admin.backup') }}">Copias</a>
+  <a href="{{ url_for('admin.settings') }}" class="{{ 'on' if ep == 'admin.settings' }}">Ajustes</a>
+</nav>
+{% endblock %}
+{% block tabbar %}{% endblock %}

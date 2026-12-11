@@ -1,0 +1,133 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Estadísticas{% endblock %}
+{% block content %}
+{% if backup_warning %}<div class="warn-banner">⚠ {{ backup_warning }} <a href="{{ url_for('admin.backups') }}">Ir a Copias de seguridad</a></div>{% endif %}
+<h1>Estadísticas de uso</h1>
+<div>
+  <form class="filters" method="get">
+    <div class="segmented" role="group" aria-label="Periodo">
+      {% for key, label in periods.items() if key != 'rango' %}
+      <a href="{{ url_for('admin.dashboard', periodo=key) }}" class="{{ 'on' if period == key }}">{{ label }}</a>
+      {% endfor %}
+    </div>
+    <input type="hidden" name="periodo" value="rango">
+    <input type="date" name="desde" value="{{ desde }}" aria-label="Desde">
+    <input type="date" name="hasta" value="{{ hasta }}" aria-label="Hasta">
+    <button class="btn btn-ghost btn-sm" type="submit">Aplicar</button>
+  </form>
+</div>
+
+<section class="hero-stat card">
+  <span class="label">Consumo de {{ coin_name }} en el periodo</span>
+  <p class="hero-number">{{ s.sales_coins }}</p>
+  <span class="muted">{{ s.sales_n }} ventas · {{ s.sales_units }} unidades · {{ s.buyers }} compradores distintos</span>
+</section>
+
+<div class="tiles">
+  <div class="tile"><span class="label">Ventas</span><strong>{{ s.sales_n }}</strong><span class="muted small">operaciones</span></div>
+  <div class="tile"><span class="label">Unidades vendidas</span><strong>{{ s.sales_units }}</strong><span class="muted small">ventas unitarias</span></div>
+  <div class="tile"><span class="label">Ticket medio</span><strong>{{ s.avg_ticket|string|replace('.', ',') }}</strong><span class="muted small">{{ coin_name }} por venta</span></div>
+  <div class="tile"><span class="label">Recargas</span><strong>{{ s.topups_n }}</strong><span class="muted small">+{{ s.topups_coins }} {{ coin_name }}</span></div>
+  <div class="tile"><span class="label">Cobrado en recargas</span><strong>{{ '%.2f'|format(s.topups_money)|replace('.', ',') }} €</strong><span class="muted small">según lo anotado</span></div>
+  <div class="tile"><span class="label">En circulación</span><strong>{{ s.circulating }}</strong><span class="muted small">{{ coin_name }} en {{ s.wallets_with_balance }} monederos (ahora)</span></div>
+  <div class="tile"><span class="label">Usuarios activos</span><strong>{{ s.users_total }}</strong><span class="muted small">dados de alta</span></div>
+  <div class="tile"><span class="label">Anulaciones</span><strong>{{ s.annulled }}</strong><span class="muted small">movimientos anulados</span></div>
+  <div class="tile"><span class="label">Regalo en paquetes</span><strong>{{ s.assigned_coins }}</strong><span class="muted small">{{ s.assigned_n }} asignaciones · {{ s.assigned_users }} usuarios</span></div>
+  <div class="tile"><span class="label">Traspasos</span><strong>{{ s.transfers_coins }}</strong><span class="muted small">{{ s.transfers_n }} traspasos entre usuarios</span></div>
+  <div class="tile"><span class="label">Pérdida por caducidad</span><strong>{{ s.expired_coins }}</strong><span class="muted small">de paquetes vencidos sin gastar</span></div>
+  <div class="tile"><span class="label">Consumo</span><strong>{{ s.sales_coins }}</strong><span class="muted small">{{ coin_name }} en ventas</span></div>
+</div>
+
+{% if s.days %}
+<div class="grid-2">
+  <section class="card chart-card">
+    <h2>{{ coin_name|capitalize }} vendidas por día</h2>
+    <div class="chart" data-chart="days" data-key="sales" data-series="1" data-unit="{{ coin_name }}"></div>
+  </section>
+  <section class="card chart-card">
+    <h2>{{ coin_name|capitalize }} recargadas por día</h2>
+    <div class="chart" data-chart="days" data-key="topups" data-series="2" data-unit="{{ coin_name }}"></div>
+  </section>
+</div>
+{% endif %}
+<section class="card chart-card">
+  <h2>Ventas por hora del día</h2>
+  <div class="chart" data-chart="hours" data-key="count" data-series="1" data-unit="ventas"></div>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Ventas unitarias por producto</h2>
+    {% if s.by_product %}
+    <table class="table">
+      <thead><tr><th>Producto</th><th class="num">Unidades</th><th class="num">Ventas</th><th class="num">{{ coin_name|capitalize }}</th></tr></thead>
+      <tbody>{% for name, units, coins, n in s.by_product %}
+        <tr><td>{{ name }}</td><td class="num">{{ units }}</td><td class="num">{{ n }}</td><td class="num">{{ coins }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Sin ventas en el periodo.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Ventas por vendedor</h2>
+    {% if s.by_seller %}
+    <table class="table">
+      <thead><tr><th>Vendedor</th><th class="num">Ventas</th><th class="num">Unidades</th><th class="num">{{ coin_name|capitalize }}</th></tr></thead>
+      <tbody>{% for name, n, units, coins in s.by_seller %}
+        <tr><td>{{ name }}</td><td class="num">{{ n }}</td><td class="num">{{ units }}</td><td class="num">{{ coins }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Sin ventas en el periodo.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Recargas por persona que cobra</h2>
+    {% if s.by_topper %}
+    <table class="table">
+      <thead><tr><th>Recargador</th><th class="num">Recargas</th><th class="num">{{ coin_name|capitalize }}</th><th class="num">€</th></tr></thead>
+      <tbody>{% for name, n, coins, money in s.by_topper %}
+        <tr><td>{{ name }}</td><td class="num">{{ n }}</td><td class="num">{{ coins }}</td><td class="num">{{ '%.2f'|format(money)|replace('.', ',') }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Sin recargas en el periodo.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Recargas por forma de pago</h2>
+    {% if s.by_method %}
+    <table class="table">
+      <thead><tr><th>Forma de pago</th><th class="num">Recargas</th><th class="num">{{ coin_name|capitalize }}</th><th class="num">€</th></tr></thead>
+      <tbody>{% for m, n, coins, money in s.by_method %}
+        <tr><td>{{ methods.get(m, m or '—') }}</td><td class="num">{{ n }}</td><td class="num">{{ coins }}</td><td class="num">{{ '%.2f'|format(money)|replace('.', ',') }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Sin recargas en el periodo.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Paquetes asignados</h2>
+    {% if s.by_package %}
+    <table class="table">
+      <thead><tr><th>Paquete</th><th class="num">Asignaciones</th><th class="num">{{ coin_name|capitalize }}</th></tr></thead>
+      <tbody>{% for name, n, coins in s.by_package %}
+        <tr><td>{{ name }}</td><td class="num">{{ n }}</td><td class="num">{{ coins }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Sin paquetes asignados en el periodo.</p>{% endif %}
+  </section>
+  <section class="card">
+    <h2>Mejores compradores</h2>
+    {% if s.top_buyers %}
+    <table class="table">
+      <thead><tr><th>Usuario</th><th class="num">Compras</th><th class="num">{{ coin_name|capitalize }}</th></tr></thead>
+      <tbody>{% for name, n, coins in s.top_buyers %}
+        <tr><td>{{ name }}</td><td class="num">{{ n }}</td><td class="num">{{ coins }}</td></tr>{% endfor %}</tbody>
+    </table>
+    {% else %}<p class="muted">Sin ventas en el periodo.</p>{% endif %}
+  </section>
+  {% if s.days %}
+  <section class="card">
+    <details>
+      <summary><h2 class="inline">Tabla diaria</h2></summary>
+      <table class="table">
+        <thead><tr><th>Día</th><th class="num">Vendidas</th><th class="num">Recargadas</th></tr></thead>
+        <tbody>{% for d in s.days|reverse %}<tr><td>{{ d.label }}</td><td class="num">{{ d.sales }}</td><td class="num">{{ d.topups }}</td></tr>{% endfor %}</tbody>
+      </table>
+    </details>
+  </section>
+  {% endif %}
+</div>
+<script type="application/json" id="chart-data">{{ {"days": s.days, "hours": s.by_hour}|tojson }}</script>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/charts.js') }}?v={{ app_version }}"></script>{% endblock %}

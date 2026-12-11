@@ -1,0 +1,65 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Revisar importación{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Revisar antes de importar</h1>
+  <a class="btn btn-ghost" href="{{ url_for('admin.import_users') }}">Subir otro fichero</a>
+</div>
+
+<div class="big-counts">
+  <div class="tile"><span class="label">Nuevas</span><strong>{{ counts.nueva }}</strong><span class="muted small">se darán de alta</span></div>
+  <div class="tile"><span class="label">Ya existen</span><strong>{{ counts.existe }}</strong><span class="muted small">se omiten</span></div>
+  <div class="tile"><span class="label">Con errores</span><strong>{{ counts.error }}</strong><span class="muted small">se omiten</span></div>
+</div>
+
+{% if counts.nueva %}
+<form method="post" class="card stack" id="import-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>2. Opciones</h2>
+  <label class="check"><input type="checkbox" name="invite" checked>
+    <span><strong>Enviar la invitación por correo</strong> a las {{ counts.nueva }} personas nuevas: enlace para crear su
+      contraseña e instrucciones para instalar la app en Android (con la APK) e iPhone.
+      {% if not mail_ok %}<em class="error-text">El correo aún no está configurado (Informes → Servidor de correo): las
+      invitaciones quedarán en cola y saldrán cuando lo esté.</em>{% endif %}</span></label>
+  <label class="check"><input type="checkbox" name="can_sell"> <span>Dar permiso para <strong>vender</strong></span></label>
+  <label class="check"><input type="checkbox" name="can_topup"> <span>Dar permiso para <strong>recargar</strong></span></label>
+  {% if packages %}
+  <label>Asignar un paquete de bienvenida (opcional)
+    <select name="package_id">
+      <option value="">Ninguno</option>
+      {% for p in packages %}<option value="{{ p.id }}">{{ p.name }} · {{ p.tokens }} {{ coin_name }} · {{ p.expiry_label }}</option>{% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <button class="btn btn-primary" type="submit">Dar de alta a {{ counts.nueva }} persona{{ 's' if counts.nueva != 1 }}</button>
+</form>
+{% else %}
+<p class="flash flash-error">No hay ninguna persona nueva que importar.</p>
+{% endif %}
+
+<div class="card table-wrap">
+<table class="table">
+  <thead><tr><th>Fila</th><th>Estado</th><th>Nombre</th><th>Email</th><th>Teléfono</th><th>Usuario</th></tr></thead>
+  <tbody>
+  {% for r in rows %}
+  <tr class="{{ 'row-error' if r.status == 'error' else ('row-exists' if r.status == 'existe') }}">
+    <td class="muted">{{ r.line }}</td>
+    <td><span class="status-pill {{ r.status }}">{{ {'nueva': 'Nueva', 'existe': 'Ya existe', 'error': 'Error'}[r.status] }}</span>
+      {% if r.reason %}<br><span class="small">{{ r.reason }}</span>{% endif %}</td>
+    <td>{{ r.name }}</td>
+    <td>{{ r.email }}</td>
+    <td>{{ r.phone }}</td>
+    <td class="muted">{{ '@' ~ r.username if r.username }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("import-form") && document.getElementById("import-form").addEventListener("submit", function (e) {
+  if (!confirm("¿Dar de alta a {{ counts.nueva }} persona(s)?")) e.preventDefault();
+});
+</script>
+{% endblock %}

@@ -1,0 +1,5 @@
+Ha fallado la copia de seguridad del monedero de {{ org_name }} ({{ log.trigger }}):
+
+{{ log.error }}
+
+Revisa Administración → Copias de seguridad{% if base_url %} ({{ base_url }}/admin/copias){% endif %} y pulsa «Hacer copia ahora».

@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Recargar{% endblock %}
+{% block content %}
+<div id="topup-app" data-coin-price="{{ coin_price }}">
+  <section id="step-who">
+    <h1>Recargar monedero</h1>
+    <button class="btn btn-primary btn-block btn-lg" id="btn-scan" type="button">Leer QR del cliente</button>
+    <div class="card">
+      <label>O busca por nombre, usuario, email o teléfono
+        <input id="search" type="search" autocomplete="off" placeholder="Escribe al menos 2 letras">
+      </label>
+      <ul class="pick-list" id="search-results"></ul>
+    </div>
+    {% if recent %}
+    <section>
+      <h2>Mis últimas recargas</h2>
+      <ul class="tx-list">
+        {% for t in recent %}
+        <li class="tx tx-in{{ ' tx-annulled' if t.annulled }}"><div class="tx-main"><strong>{{ t.user.name }}</strong>
+          <span class="muted small">{{ t.created_at.strftime('%d/%m %H:%M') }} · {{ t.payment_label }}{% if t.money is not none %} · {{ '%.2f' % t.money }} €{% endif %}</span></div>
+          <div class="tx-amount"><strong>+{{ t.amount }}</strong>{% if t.annulled %}<span class="tag">anulada</span>{% endif %}</div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </section>
+
+  <section id="step-amount" hidden>
+    <div class="card who">
+      <div><span class="muted small">Recargar a</span><strong id="who-name"></strong>
+        <span class="muted small">Saldo actual: <span id="who-balance"></span> {{ coin_name }}</span></div>
+      <button class="btn btn-ghost btn-sm" type="button" id="btn-change">Cambiar</button>
+    </div>
+    <label class="card"><span>{{ coin_name|capitalize }} a cargar</span>
+      <input id="coins" type="number" inputmode="numeric" min="1" step="1" placeholder="0">
+      <div class="chips">{% for n in (5, 10, 20, 50) %}<button type="button" class="chip" data-coins="{{ n }}">+{{ n }}</button>{% endfor %}</div>
+    </label>
+    <label class="card"><span>Importe cobrado (€)</span>
+      <input id="money" type="text" inputmode="decimal" placeholder="0,00">
+      <span class="muted small">Sugerido a {{ coin_price|replace('.', ',') }} € por moneda. Puedes cambiarlo.</span>
+    </label>
+    <label class="card"><span>Forma de pago</span>
+      <select id="method">{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select>
+    </label>
+    <div class="sticky-action">
+      <button class="btn btn-primary btn-block btn-lg" id="btn-confirm" type="button" disabled>Confirmar recarga</button>
+    </div>
+  </section>
+
+  {% include "app/_scanner.html" %}
+
+  <div class="overlay" id="result" hidden>
+    <div class="overlay-card" id="result-card">
+      <div class="overlay-icon" id="result-icon"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <button class="btn btn-primary btn-block" id="btn-new" type="button">Nueva recarga</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/jsQR.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/topup.js') }}?v={{ app_version }}"></script>
+{% endblock %}

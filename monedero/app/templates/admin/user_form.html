@@ -1,0 +1,69 @@
+{% extends "admin/_layout.html" %}
+{% block title %}{{ 'Alta de usuario' if creating else 'Editar usuario' }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>{{ 'Alta de usuario' if creating else 'Editar ' ~ user.name }}</h1>
+  {% if not creating %}<a class="btn btn-ghost" href="{{ url_for('admin.user_detail', user_id=user.id) }}">Volver</a>{% endif %}
+</div>
+<form method="post" class="card form-grid" autocomplete="off">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nombre y apellidos <input name="name" value="{{ request.form.name or user.name or '' }}" required></label>
+  <label>Usuario (para entrar) <input name="username" value="{{ request.form.username or user.username or '' }}" autocapitalize="none" required></label>
+  <label>Email <input name="email" type="email" value="{{ request.form.email or user.email or '' }}"></label>
+  <label>Teléfono <input name="phone" type="tel" value="{{ request.form.phone or user.phone or '' }}"></label>
+  {% if creating %}
+  <fieldset class="full">
+    <legend>Acceso</legend>
+    <label class="check"><input type="checkbox" name="invite" id="invite" {{ 'checked' if (request.method == 'GET' or request.form.invite) }}>
+      <span><strong>Enviar invitación por correo</strong> — recibirá un enlace para crear su contraseña y las instrucciones
+        para instalar la app (Android e iPhone){% if not mail_ok %}. <em class="error-text">El correo aún no está configurado
+        (Informes → Servidor de correo): la invitación saldrá cuando lo esté, o podrás copiar el enlace desde su ficha.</em>{% endif %}</span></label>
+    <label id="password-field">Contraseña (si no envías invitación)
+      <input name="password" type="text" minlength="6" value="{{ suggested_password }}">
+      <span class="muted small">Propuesta aleatoria: apúntala y dásela al usuario.</span>
+    </label>
+  </fieldset>
+  {% else %}
+  <label>Nueva contraseña (vacío = no cambiar)
+    <input name="password" type="text" minlength="6" value="">
+  </label>
+  {% endif %}
+
+  <fieldset class="full">
+    <legend>Permisos</legend>
+    <label class="check"><input type="checkbox" name="can_topup" {{ 'checked' if user.can_topup }}>
+      <span><strong>Puede recargar</strong> — cobra dinero y carga {{ coin_name }} en los monederos</span></label>
+    <label class="check"><input type="checkbox" name="can_sell" {{ 'checked' if user.can_sell }}>
+      <span><strong>Puede vender</strong> — registra ventas leyendo el QR del comprador</span></label>
+    {% if user.id != current_user.id %}
+    <label class="check"><input type="checkbox" name="is_admin" {{ 'checked' if user.is_admin }}>
+      <span><strong>Administrador</strong> — acceso a este panel</span></label>
+    <label class="check"><input type="checkbox" name="active" {{ 'checked' if user.active }}>
+      <span><strong>Activo</strong> — si lo desmarcas no podrá entrar ni usar el monedero</span></label>
+    {% endif %}
+  </fieldset>
+
+  {% if creating %}
+  <fieldset class="full">
+    <legend>Saldo inicial (opcional)</legend>
+    <div class="form-grid inner">
+      <label>{{ coin_name|capitalize }} <input name="initial" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></label>
+      <label>Importe cobrado (€) <input name="initial_money" inputmode="decimal" placeholder="a {{ coin_price|replace('.', ',') }} € la moneda"></label>
+      <label>Forma de pago <select name="payment_method">{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+    </div>
+  </fieldset>
+  {% endif %}
+
+  <div class="full"><button class="btn btn-primary" type="submit">{{ 'Dar de alta' if creating else 'Guardar cambios' }}</button></div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var invite = document.getElementById("invite"), pwd = document.getElementById("password-field");
+  if (!invite) return;
+  function sync() { pwd.hidden = invite.checked; pwd.querySelector("input").required = !invite.checked; }
+  invite.addEventListener("change", sync); sync();
+})();
+</script>
+{% endblock %}

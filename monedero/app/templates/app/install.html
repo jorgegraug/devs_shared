@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Instalar la app{% endblock %}
+{% block content %}
+{% if welcome %}
+<div class="flash flash-ok">¡Listo, {{ current_user.name.split(' ')[0] if current_user.is_authenticated else '' }}! Tu contraseña está creada.
+  Ahora instala la app en tu móvil para pagar más rápido.</div>
+{% endif %}
+<h1>Instalar la app</h1>
+<p class="muted" data-show-in-app hidden>Ya estás usando la app del monedero en este móvil. 👍</p>
+
+<div class="install-cards" id="install-cards">
+  <section class="card install-card" data-platform="android">
+    <h2>📱 Android</h2>
+    <a class="btn btn-primary btn-block btn-lg" href="{{ url_for('main.apk') }}" download="{{ apk_name }}">Descargar app Android</a>
+    <ol class="steps">
+      <li>Pulsa <strong>Descargar app Android</strong> desde el móvil.</li>
+      <li>Abre el fichero descargado (aviso de descarga o app <em>Archivos → Descargas</em>).</li>
+      <li>Si el móvil lo pide, permite <strong>instalar apps de este origen</strong> (Chrome o Archivos) y vuelve atrás.</li>
+      <li>Pulsa <strong>Instalar</strong> y abre el Monedero. Entra con tu usuario y contraseña.</li>
+    </ol>
+    <p class="muted small">Es una app ligera de {{ org_name }} que abre tu monedero, con la cámara para leer códigos QR.
+      Si Google Play Protect muestra un aviso por ser una app que no viene de la tienda, elige «Instalar de todos modos».</p>
+    <details>
+      <summary class="small">Otra forma: instalar desde Chrome, sin descargar el fichero</summary>
+      <p class="small">Abre <strong>{{ base_url or request.host_url }}</strong> con Chrome, menú <strong>⋮</strong> → <strong>Instalar aplicación</strong>.</p>
+      <button class="btn btn-ghost btn-sm" data-install hidden>Instalar ahora desde Chrome</button>
+    </details>
+  </section>
+
+  <section class="card install-card" data-platform="ios">
+    <h2>📱 iPhone / iPad</h2>
+    <ol class="steps">
+      <li>Abre <strong>{{ base_url or request.host_url }}</strong> con <strong>Safari</strong> (no con Chrome ni desde otra app).</li>
+      <li>Pulsa el botón <strong>Compartir</strong> <span aria-hidden="true">(cuadrado con una flecha hacia arriba)</span>.</li>
+      <li>Baja y elige <strong>Añadir a pantalla de inicio</strong> → <strong>Añadir</strong>.</li>
+      <li>Abre el Monedero desde el icono nuevo y entra con tu usuario y contraseña.</li>
+    </ol>
+    <p class="muted small">En iPhone la app se instala desde Safari: Apple no permite instalar apps fuera de la App Store.</p>
+  </section>
+</div>
+
+<p>{% if current_user.is_authenticated %}<a class="btn btn-ghost btn-block" href="{{ url_for('main.home') }}">Ir a mi monedero</a>
+  {% else %}<a class="btn btn-ghost btn-block" href="{{ url_for('auth.login') }}">Entrar</a>{% endif %}</p>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  // El sistema del móvil va primero
+  var ua = navigator.userAgent;
+  var ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  var cards = document.getElementById("install-cards");
+  if (ios) cards.insertBefore(cards.querySelector("[data-platform=ios]"), cards.firstChild);
+})();
+</script>
+{% endblock %}

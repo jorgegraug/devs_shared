@@ -1,0 +1,9 @@
+Hola, {{ user.name }}:
+
+Alguien (probablemente tú) ha pedido restablecer la contraseña de tu monedero de {{ org }}.
+Tu usuario es: {{ user.username }}
+
+Elige una contraseña nueva con este enlace (sirve una sola vez y caduca en 2 horas):
+{{ links.action }}
+
+Si no lo has pedido tú, ignora este correo: tu contraseña no cambia.

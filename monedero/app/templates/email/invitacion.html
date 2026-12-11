@@ -1,0 +1,43 @@
+{% extends "email/_layout.html" %}
+{% macro button(href, label, bg) %}<table role="presentation" cellspacing="0" cellpadding="0" style="margin:14px 0;"><tr><td style="border-radius:10px;background:{{ bg }};"><a href="{{ href }}" style="display:inline-block;padding:13px 22px;color:#ffffff;text-decoration:none;font-weight:bold;font-size:16px;">{{ label }}</a></td></tr></table>{% endmacro %}
+{% block heading %}Ya tienes tu monedero{% endblock %}
+{% block body %}
+<p>Hola, {{ user.name }}:</p>
+<p>{{ org }} te ha dado de alta en su <strong>monedero virtual</strong>: podrás recargar {{ coin }}, pagar con el móvil enseñando un código QR y, si la asociación te lo da, recibir paquetes de {{ coin }}.</p>
+
+<h3 style="margin:22px 0 4px;font-size:17px;">1. Crea tu contraseña</h3>
+<p style="margin:0;">Tu usuario es <strong>{{ user.username }}</strong> (también puedes entrar con tu email).</p>
+{{ button(links.action, "Crear mi contraseña", brand.brand) }}
+<p style="font-size:13px;color:#6a726c;margin-top:0;">El enlace sirve una sola vez y caduca en 14 días. Si el botón no funciona, copia esta dirección en el navegador:<br><a href="{{ links.action }}" style="color:{{ brand.brand }};word-break:break-all;">{{ links.action }}</a></p>
+
+<h3 style="margin:22px 0 4px;font-size:17px;">2. Instala la app en tu móvil</h3>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-top:8px;">
+<tr>
+<td valign="top" style="padding:12px 14px;border:2px solid #e2e4df;border-radius:12px;">
+  <div style="font-weight:bold;font-size:16px;margin-bottom:4px;">📱 Android</div>
+  <ol style="margin:6px 0 0;padding-left:18px;">
+    <li>Desde el móvil, pulsa <strong>«Descargar app Android»</strong>.</li>
+    <li>Abre el fichero descargado. Si el móvil lo pide, permite <em>instalar apps de este origen</em> (Chrome o Archivos).</li>
+    <li>Pulsa <strong>Instalar</strong> y abre el Monedero.</li>
+  </ol>
+  {{ button(links.apk, "Descargar app Android", "#1a7f4b") }}
+  <p style="font-size:13px;color:#6a726c;margin:0;">¿Prefieres no instalar el fichero? Abre <a href="{{ links.base }}" style="color:{{ brand.brand }};">{{ links.base }}</a> con <strong>Chrome</strong>, menú <strong>⋮</strong> → <strong>Instalar aplicación</strong>.</p>
+</td>
+</tr>
+<tr><td style="height:10px;"></td></tr>
+<tr>
+<td valign="top" style="padding:12px 14px;border:2px solid #e2e4df;border-radius:12px;">
+  <div style="font-weight:bold;font-size:16px;margin-bottom:4px;">📱 iPhone / iPad</div>
+  <ol style="margin:6px 0 0;padding-left:18px;">
+    <li>Abre <a href="{{ links.base }}" style="color:{{ brand.brand }};">{{ links.base }}</a> con <strong>Safari</strong>.</li>
+    <li>Pulsa el botón <strong>Compartir</strong> (cuadrado con flecha hacia arriba).</li>
+    <li>Elige <strong>Añadir a pantalla de inicio</strong> y abre el Monedero desde el icono nuevo.</li>
+  </ol>
+</td>
+</tr>
+</table>
+
+<h3 style="margin:22px 0 4px;font-size:17px;">3. Paga con el móvil</h3>
+<p style="margin:0;">Recarga {{ coin }} en el punto de recarga y, para pagar, enseña tu código QR desde la app. Más ayuda en <a href="{{ links.app }}" style="color:{{ brand.brand }};">{{ links.app }}</a>.</p>
+{% endblock %}
+{% block footer %}Si no esperabas este correo, puedes ignorarlo: sin crear la contraseña no se puede usar la cuenta. Correo enviado por el Monedero de {{ org }}.{% endblock %}

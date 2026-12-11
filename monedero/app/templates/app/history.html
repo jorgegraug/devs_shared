@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tx_row, pager %}
+{% block title %}Mis movimientos{% endblock %}
+{% block content %}
+<h1>Mis movimientos</h1>
+<p class="muted">Saldo actual: <strong>{{ current_user.balance }} {{ coin_name }}</strong></p>
+{% if pagination.items %}
+<ul class="tx-list">{% for t in pagination.items %}{{ tx_row(t) }}{% endfor %}</ul>
+{{ pager(pagination, 'main.history') }}
+{% else %}
+<p class="muted card">Sin movimientos.</p>
+{% endif %}
+{% endblock %}

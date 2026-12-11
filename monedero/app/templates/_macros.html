@@ -1,0 +1,23 @@
+{% macro tx_row(t, show_user=false) %}
+<li class="tx {{ 'tx-in' if t.amount > 0 else 'tx-out' }}{{ ' tx-annulled' if t.annulled }}">
+  <div class="tx-main">
+    <strong>{{ t.kind_label }}{% if t.annulled %} <span class="tag">anulada</span>{% endif %}</strong>
+    <span class="muted small">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}{% if show_user %} · {{ t.user.name }}{% endif %}</span>
+    {% if t.concept %}<span class="small">{{ t.concept }}</span>{% endif %}
+  </div>
+  <div class="tx-amount">
+    <strong>{{ '%+d' % t.amount }}</strong>
+    <span class="muted small">saldo {{ t.balance_after }}</span>
+  </div>
+</li>
+{% endmacro %}
+
+{% macro pager(pagination, endpoint) %}
+{% if pagination.pages > 1 %}
+<nav class="pager">
+  {% if pagination.has_prev %}<a class="btn btn-ghost" href="{{ url_for(endpoint, page=pagination.prev_num, **(kwargs)) }}">← Anteriores</a>{% endif %}
+  <span class="muted small">Página {{ pagination.page }} de {{ pagination.pages }}</span>
+  {% if pagination.has_next %}<a class="btn btn-ghost" href="{{ url_for(endpoint, page=pagination.next_num, **(kwargs)) }}">Siguientes →</a>{% endif %}
+</nav>
+{% endif %}
+{% endmacro %}

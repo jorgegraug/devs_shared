@@ -1,0 +1,126 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Ajustes{% endblock %}
+{% block content %}
+<h1>Ajustes</h1>
+<form method="post" class="card form-grid">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nombre de la asociación <input name="org_name" value="{{ s.org_name }}" required></label>
+  <label>Nombre corto (bajo el icono del móvil) <input name="org_short" value="{{ s.org_short }}" maxlength="24" placeholder="{{ s.org_name[:24] }}"></label>
+  <label>Dirección web (dominio)
+    <input name="base_url" value="{{ s.base_url or request.host_url.rstrip('/') }}" inputmode="url" autocapitalize="none" spellcheck="false" required>
+    <span class="muted small">Es la que aparece en el cartel con QR.</span>
+  </label>
+  <label>Color principal <input type="color" name="brand_color" value="{{ brand_color }}"></label>
+  <label>Nombre de la moneda (en plural) <input name="coin_name" value="{{ s.coin_name }}" placeholder="monedas, fichas, tickets…"></label>
+  <label>Precio de cada moneda (€)
+    <input name="coin_price" inputmode="decimal" value="{{ s.coin_price|replace('.', ',') }}">
+    <span class="muted small">Sirve para proponer el importe a cobrar al recargar. Se puede cambiar en cada recarga.</span>
+  </label>
+  <label class="check full"><input type="checkbox" name="transfers_enabled" {{ 'checked' if s.transfers_enabled == '1' }}>
+    <span><strong>Permitir traspasos entre usuarios</strong> — cada usuario puede enviar sus {{ coin_name }} a otro
+      (solo de los contenedores traspasables: «Saldo» y los paquetes marcados como traspasables)</span></label>
+  <div class="full"><button class="btn btn-primary" type="submit">Guardar</button></div>
+</form>
+
+<form method="post" action="{{ url_for('admin.branding') }}" enctype="multipart/form-data" class="card" id="marca">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <h2>Logo e icono de la app</h2>
+  <div class="brand-grid">
+    <div class="stack">
+      <h3>Logo</h3>
+      <p class="muted small">Aparece en la barra superior, la pantalla de acceso, el cartel con QR y el informe por email.
+        PNG con fondo transparente queda mejor. Formatos: PNG, JPG, WebP o GIF (máx. 8 MB).</p>
+      {% if logo_url() %}
+      <div class="logo-preview"><img src="{{ logo_url() }}" alt="Logo actual"></div>
+      <label class="check inline"><input type="checkbox" name="logo_remove"> <span>Quitar el logo</span></label>
+      {% endif %}
+      <label>{{ 'Cambiar logo' if logo_url() else 'Subir logo' }}
+        <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/gif">
+      </label>
+    </div>
+
+    <div class="stack">
+      <h3>Icono de la app</h3>
+      <p class="muted small">Es el que se ve en la pantalla de inicio del móvil y en la pestaña del navegador.</p>
+      <fieldset class="radio-list">
+        <legend class="sr-only">De dónde sale el icono</legend>
+        {% for key, label in icon_modes.items() %}
+        <label class="check"><input type="radio" name="icon_mode" value="{{ key }}" {{ 'checked' if s.icon_mode == key }}>
+          <span><strong>{{ label }}</strong>
+            {% if key == 'initials' %}— se generan con el nombre y el color principal
+            {% elif key == 'logo' %}— el logo centrado sobre un fondo
+            {% else %}— una imagen cuadrada (se recorta al centro){% endif %}</span></label>
+        {% endfor %}
+      </fieldset>
+      <div data-icon-mode="logo" class="stack">
+        <p class="muted small">Si el logo es alargado (símbolo + texto), en el icono cuadrado se verá pequeño. En ese caso
+          queda mejor «Una imagen propia» con solo el símbolo.</p>
+        <label>Fondo del icono con logo
+          <select name="icon_bg">{% for k, v in icon_backgrounds.items() %}<option value="{{ k }}" {{ 'selected' if s.icon_bg == k }}>{{ v }}</option>{% endfor %}</select>
+        </label>
+      </div>
+      <div data-icon-mode="image" class="stack">
+        {% if s.icon_version %}
+        <label class="check inline"><input type="checkbox" name="icon_remove"> <span>Quitar la imagen de icono</span></label>
+        {% endif %}
+        <label>{{ 'Cambiar imagen de icono' if s.icon_version else 'Subir imagen de icono' }} (cuadrada, mín. 512×512 px)
+          <input type="file" name="icon" accept="image/png,image/jpeg,image/webp,image/gif">
+        </label>
+      </div>
+    </div>
+
+    <div class="stack">
+      <h3>Vista previa</h3>
+      <div class="icon-previews">
+        <figure><img class="ip-android" src="{{ icon_url('maskable-512.png') }}" alt="" width="72" height="72"><figcaption>Android</figcaption></figure>
+        <figure><img class="ip-ios" src="{{ icon_url('apple-touch-icon.png') }}" alt="" width="72" height="72"><figcaption>iPhone</figcaption></figure>
+        <figure><img src="{{ icon_url('icon-192.png') }}" alt="" width="72" height="72"><figcaption>Escritorio</figcaption></figure>
+      </div>
+      <p class="muted small">Se actualiza al guardar. El color de fondo de las iniciales y del logo es el color principal.</p>
+    </div>
+  </div>
+  <button class="btn btn-primary" type="submit">Guardar logo e icono</button>
+</form>
+<script>
+(function () {
+  var radios = document.querySelectorAll("input[name=icon_mode]");
+  function sync() {
+    var v = document.querySelector("input[name=icon_mode]:checked");
+    document.querySelectorAll("[data-icon-mode]").forEach(function (el) { el.hidden = !v || el.dataset.iconMode !== v.value; });
+  }
+  radios.forEach(function (r) { r.addEventListener("change", sync); }); sync();
+})();
+</script>
+
+<section class="card">
+  <h2>Instalar la app en los móviles</h2>
+  <p><a class="btn btn-ghost" href="{{ url_for('admin.poster') }}">Cartel con QR para imprimir</a>
+    <a class="btn btn-ghost" href="{{ url_for('main.app_page') }}">Página de instalación</a></p>
+  <ul class="steps">
+    <li><strong>Android:</strong> app propia de {{ org_name }} (APK, abajo) o, desde Chrome, menú ⋮ → <em>Instalar aplicación</em>.</li>
+    <li><strong>iPhone / iPad (Safari):</strong> botón Compartir → <em>Añadir a pantalla de inicio</em>.</li>
+    <li>La cámara para leer QR solo funciona si la web se sirve por <strong>https</strong>.</li>
+  </ul>
+  {% if s.installed_at %}<p class="muted small">Instalado el {{ s.installed_at[:10] }}.</p>{% endif %}
+</section>
+
+<section class="card" id="android">
+  <h2>App Android (APK)</h2>
+  <p class="small">El servidor genera la app con el nombre corto, el icono, el color y la dirección de {{ org_name }}, y la firma
+    con una clave propia de esta instalación. Se vuelve a generar sola al cambiar el logo, el icono, el color o el nombre.
+    Se descarga desde <a href="{{ url_for('main.app_page') }}">{{ (s.base_url or request.host_url.rstrip('/')) ~ '/app' }}</a>
+    y va enlazada en el correo de invitación.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('main.apk') }}">Descargar la APK</a></p>
+  <table class="table">
+    <tr><td class="muted small">Paquete</td><td class="fingerprint">{{ apk_package or '—' }}</td></tr>
+    <tr><td class="muted small">Huella de la firma (SHA-256)</td><td class="fingerprint">{{ apk_fingerprint or 'se crea al generar la primera APK' }}</td></tr>
+  </table>
+  <p class="muted small">⚠ La clave de firma está en <code>instance/android/</code> y va en las copias de seguridad. Si se perdiera,
+    los móviles no podrían actualizar la app: habría que desinstalarla e instalar la nueva.
+    Para que los socios vean el cambio de icono o de nombre, tienen que descargar e instalar la APK de nuevo (se actualiza sin perder la sesión).</p>
+  <form method="post" action="{{ url_for('admin.apk_rebuild') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-ghost btn-sm" type="submit">Volver a generar la APK</button>
+  </form>
+</section>
+{% endblock %}

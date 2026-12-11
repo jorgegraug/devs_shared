@@ -1,0 +1,7 @@
+{% extends "email/_layout.html" %}
+{% block heading %}⚠ Ha fallado la copia de seguridad{% endblock %}
+{% block body %}
+<p>La copia de seguridad del monedero ({{ log.trigger }}) del {{ log.created_at.strftime('%d/%m/%Y %H:%M') if log.created_at else '' }} no se ha podido completar:</p>
+<p style="padding:12px;border-radius:8px;background:#fdecea;color:#b42318;">{{ log.error }}</p>
+<p>Revisa Administración → Copias de seguridad{% if base_url %} (<a href="{{ base_url }}/admin/copias">{{ base_url }}/admin/copias</a>){% endif %} y pulsa «Hacer copia ahora» para comprobarlo.</p>
+{% endblock %}

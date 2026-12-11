@@ -1,0 +1,20 @@
+{# Campos para elegir un paquete guardado o definir uno al momento. Lo usan la lista de usuarios y la ficha. #}
+<select name="package_id" class="package-select" aria-label="Paquete" required>
+  <option value="">Elige un paquete…</option>
+  {% for p in packages %}
+  <option value="{{ p.id }}">{{ p.name }} · {{ p.tokens }} {{ coin_name }} · {{ p.expiry_label }}</option>
+  {% endfor %}
+  <option value="custom">Personalizado…</option>
+</select>
+<span class="bulk-custom" hidden>
+  <input name="name" placeholder="Nombre (p. ej. Bono fiestas)" aria-label="Nombre del paquete">
+  <input name="tokens" type="number" min="1" step="1" placeholder="{{ coin_name|capitalize }}" aria-label="Tokens">
+  <select name="expiry_mode" class="expiry-mode" aria-label="Caducidad">
+    <option value="none">Sin caducidad</option>
+    <option value="days">Caduca a los X días</option>
+    <option value="date">Caduca en una fecha</option>
+  </select>
+  <input name="expiry_days" type="number" min="1" step="1" placeholder="Días" aria-label="Días de validez" hidden>
+  <input name="expiry_date" type="date" aria-label="Fecha de caducidad" hidden>
+  <label class="check inline"><input type="checkbox" name="transferable"> <span>Traspasable</span></label>
+</span>

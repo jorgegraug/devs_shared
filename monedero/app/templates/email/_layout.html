@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Monedero · {{ org_name }}{% endblock %}</title></head>
+<body style="margin:0;padding:0;background:#f1f2ef;font-family:Arial,Helvetica,sans-serif;color:#1a1d1b;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f2ef;">
+<tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="600" cellspacing="0" cellpadding="0" style="max-width:600px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+  <tr><td style="background:{{ brand.brand }};color:#ffffff;padding:20px 24px;">
+    {% if logo_url(external=True) and base_url %}<div style="margin-bottom:10px;"><img src="{{ logo_url(external=True) }}" alt="{{ org_name }}" style="max-height:48px;max-width:180px;background:#ffffff;border-radius:6px;padding:4px 8px;"></div>{% endif %}
+    <div style="font-size:13px;opacity:.85;">Monedero · {{ org_name }}</div>
+    <div style="font-size:22px;font-weight:bold;margin-top:4px;">{% block heading %}{% endblock %}</div>
+  </td></tr>
+  <tr><td style="padding:22px 24px;font-size:15px;line-height:1.5;">
+    {% block body %}{% endblock %}
+  </td></tr>
+  <tr><td style="padding:0 24px 22px;font-size:12px;color:#6a726c;">{% block footer %}Correo enviado por el Monedero de {{ org_name }}.{% endblock %}</td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

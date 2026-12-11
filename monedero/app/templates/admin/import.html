@@ -1,0 +1,38 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Importar usuarios{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Importar un listado de personas</h1>
+  <a class="btn btn-ghost" href="{{ url_for('admin.users') }}">Volver</a>
+</div>
+
+<div class="grid-2">
+  <form method="post" enctype="multipart/form-data" class="card stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>1. Sube el fichero</h2>
+    <label>Fichero CSV o Excel (.xlsx)
+      <input type="file" name="file" accept=".csv,.txt,.xlsx,.xlsm,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" required>
+    </label>
+    <button class="btn btn-primary" type="submit">Analizar el fichero</button>
+    <p class="muted small">Todavía no se crea nada: primero verás una vista previa con las personas nuevas, las que ya
+      existen y las filas con errores.</p>
+  </form>
+
+  <section class="card">
+    <h2>Formato</h2>
+    <p class="small">Una persona por fila, con estas columnas (la primera fila puede ser la cabecera):</p>
+    <table class="table">
+      <thead><tr><th>Nombre</th><th>Apellidos</th><th>Email</th><th>Teléfono</th></tr></thead>
+      <tbody><tr><td>Ana</td><td>García López</td><td>ana@ejemplo.org</td><td class="muted">600111222</td></tr></tbody>
+    </table>
+    <ul class="steps small">
+      <li>El <strong>email es obligatorio</strong>: a él llega la invitación para crear la contraseña.</li>
+      <li>El teléfono es opcional. Se aceptan cabeceras como «Correo electrónico», «Móvil», «Nombre completo»…</li>
+      <li>Si ya existe un usuario con ese email, la fila se omite (no se duplica a nadie).</li>
+      <li>El usuario para entrar se crea a partir del email (también podrán entrar con el email).</li>
+      <li>Desde Excel: «Guardar como → CSV (delimitado por punto y coma)» o sube el .xlsx tal cual.</li>
+    </ul>
+    <a class="btn btn-ghost btn-sm" href="{{ url_for('admin.import_template') }}">Descargar plantilla CSV</a>
+  </section>
+</div>
+{% endblock %}

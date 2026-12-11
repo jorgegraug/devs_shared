@@ -1,0 +1,96 @@
+{% macro money(v) %}{{ ('%.2f'|format(v or 0))|replace('.', ',') }} €{% endmacro %}
+{% set last_day = r.last_day %}
+<!doctype html>
+<html lang="es">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Informe del monedero · {{ org_name }}</title></head>
+<body style="margin:0;padding:0;background:#f1f2ef;font-family:Arial,Helvetica,sans-serif;color:#1a1d1b;">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f2ef;">
+<tr><td align="center" style="padding:20px 10px;">
+<table role="presentation" width="640" cellspacing="0" cellpadding="0" style="max-width:640px;width:100%;background:#ffffff;border-radius:12px;overflow:hidden;">
+  <tr><td style="background:{{ brand.brand }};color:#ffffff;padding:20px 24px;">
+    {% if logo_url(external=True) and base_url %}<div style="margin-bottom:10px;"><img src="{{ logo_url(external=True) }}" alt="{{ org_name }}" style="max-height:48px;max-width:180px;background:#ffffff;border-radius:6px;padding:4px 8px;"></div>{% endif %}
+    <div style="font-size:13px;opacity:.85;">Monedero · {{ org_name }}</div>
+    <div style="font-size:22px;font-weight:bold;margin-top:4px;">Informe del {{ r.start.strftime('%d/%m/%Y') }}{% if r.start.date() != last_day.date() %} al {{ last_day.strftime('%d/%m/%Y') }}{% endif %}</div>
+  </td></tr>
+
+  <tr><td style="padding:20px 24px 4px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+      <tr>
+        {% for label, value, sub in [
+          ('Ingresos (beneficio)', money(r.topups_money), 'cobrado en recargas'),
+          ('Venta de ' ~ coin_name, r.topups_coins, 'en ' ~ r.topups_n ~ ' recargas pagadas'),
+          ('Consumo de ' ~ coin_name, r.sales_coins, r.sales_n ~ ' ventas · ' ~ r.sales_units ~ ' unidades'),
+        ] %}
+        <td width="33%" valign="top" style="padding:0 6px 12px 0;">
+          <div style="border:1px solid #e1e4de;border-radius:10px;padding:12px;">
+            <div style="font-size:11px;color:#6a726c;text-transform:uppercase;letter-spacing:.04em;">{{ label }}</div>
+            <div style="font-size:24px;font-weight:bold;margin:4px 0;">{{ value }}</div>
+            <div style="font-size:12px;color:#6a726c;">{{ sub }}</div>
+          </div>
+        </td>
+        {% endfor %}
+      </tr>
+      <tr>
+        {% for label, value, sub in [
+          ('En circulación', r.circulating, r.circ_paid ~ ' de pago · ' ~ r.circ_packages ~ ' de paquetes'),
+          ('Regalo en paquetes', r.assigned_coins, r.assigned_n ~ ' asignaciones a ' ~ r.assigned_users ~ ' usuarios'),
+          ('Traspasos', r.transfers_coins, r.transfers_n ~ ' traspasos entre usuarios'),
+        ] %}
+        <td width="33%" valign="top" style="padding:0 6px 12px 0;">
+          <div style="border:1px solid #e1e4de;border-radius:10px;padding:12px;">
+            <div style="font-size:11px;color:#6a726c;text-transform:uppercase;letter-spacing:.04em;">{{ label }}</div>
+            <div style="font-size:24px;font-weight:bold;margin:4px 0;">{{ value }}</div>
+            <div style="font-size:12px;color:#6a726c;">{{ sub }}</div>
+          </div>
+        </td>
+        {% endfor %}
+      </tr>
+    </table>
+  </td></tr>
+
+  <tr><td style="padding:0 24px 8px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="6" style="font-size:14px;border-collapse:collapse;">
+      <tr><td colspan="2" style="font-weight:bold;font-size:15px;padding-top:8px;border-bottom:2px solid {{ brand.brand }};">Resumen</td></tr>
+      {% for label, value in [
+        ('Ticket medio', (r.avg_ticket|string)|replace('.', ',') ~ ' ' ~ coin_name),
+        ('Compradores distintos', r.buyers),
+        ('Valor del consumo (a ' ~ money(r.price) ~ ' por unidad)', money(r.consumed_value)),
+        ('Saldo de pago pendiente de consumir', money(r.pending_value)),
+        ('Pérdida por caducidad (' ~ coin_name ~ ')', r.expired_coins),
+        ('Movimientos anulados', r.annulled),
+        ('Usuarios activos', r.users_total),
+      ] %}
+      <tr><td style="border-bottom:1px solid #eceee9;">{{ label }}</td><td align="right" style="border-bottom:1px solid #eceee9;font-weight:bold;">{{ value }}</td></tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+
+  {% macro table(title, headers, rows) %}
+  <tr><td style="padding:8px 24px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="6" style="font-size:14px;border-collapse:collapse;">
+      <tr><td colspan="{{ headers|length }}" style="font-weight:bold;font-size:15px;padding-top:8px;border-bottom:2px solid {{ brand.brand }};">{{ title }}</td></tr>
+      <tr>{% for h in headers %}<td {% if not loop.first %}align="right"{% endif %} style="font-size:11px;color:#6a726c;text-transform:uppercase;">{{ h }}</td>{% endfor %}</tr>
+      {% for row in rows %}
+      <tr>{% for c in row %}<td {% if not loop.first %}align="right"{% endif %} style="border-bottom:1px solid #eceee9;">{{ c }}</td>{% endfor %}</tr>
+      {% else %}
+      <tr><td colspan="{{ headers|length }}" style="color:#6a726c;">Sin datos en el periodo.</td></tr>
+      {% endfor %}
+    </table>
+  </td></tr>
+  {% endmacro %}
+
+  {{ table('Productos más vendidos', ['Producto', 'Unidades', coin_name|capitalize], r.product_rows) }}
+  {{ table('Recargas por forma de pago', ['Forma de pago', 'Recargas', coin_name|capitalize, 'Importe'], r.method_rows) }}
+  {{ table('Ventas por vendedor', ['Vendedor', 'Ventas', 'Unidades', coin_name|capitalize], r.by_seller) }}
+  {{ table('Paquetes asignados', ['Paquete', 'Asignaciones', coin_name|capitalize], r.by_package) }}
+
+  <tr><td style="padding:16px 24px 24px;font-size:12px;color:#6a726c;">
+    {% if base_url %}<a href="{{ base_url }}/admin/" style="color:{{ brand.brand }};">Abrir el panel de administración</a> · {% endif %}
+    Informe generado automáticamente por el Monedero de {{ org_name }}. «Ingresos» son los euros anotados en las recargas del periodo.
+  </td></tr>
+</table>
+</td></tr>
+</table>
+</body>
+</html>

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% from "_macros.html" import tx_row %}
+{% block title %}Mi monedero{% endblock %}
+{% block content %}
+<section class="balance-card">
+  <span class="label">Saldo disponible</span>
+  <p class="balance"><span id="balance">{{ current_user.balance }}</span> <small>{{ coin_name }}</small></p>
+  <span class="label">{{ current_user.name }}</span>
+  <ul class="pockets" id="pockets" {% if pockets|length < 2 and not (pockets and pockets[0].expires_at) %}hidden{% endif %}>
+    {% for p in pockets %}
+    <li><span>{{ p.name }}{% if p.expires_at %} <em>caduca {{ p.expires_at.strftime('%d/%m/%Y') }}</em>{% endif %}</span><strong>{{ p.balance }}</strong></li>
+    {% endfor %}
+  </ul>
+</section>
+
+{% if transfers %}
+<a class="btn btn-ghost btn-block send-btn" href="{{ url_for('main.transfer_page') }}">Enviar {{ coin_name }} a otra persona</a>
+{% endif %}
+
+<section class="card qr-card" id="qr-card" data-ttl="{{ qr_ttl }}">
+  {% if transfers %}
+  <div class="segmented qr-mode" role="tablist" aria-label="Tipo de código">
+    <button type="button" class="on" data-mode="pay" role="tab" aria-selected="true">Pagar</button>
+    <button type="button" data-mode="receive" role="tab" aria-selected="false">Recibir</button>
+  </div>
+  {% endif %}
+  <div id="mode-pay">
+    <h2>Mi código de pago</h2>
+    <p class="muted small">Enséñalo en el punto de venta para pagar con tu monedero.</p>
+    <div class="qr-box" id="qr-box" aria-live="polite"><div class="spinner" aria-label="Generando código"></div></div>
+    <div class="qr-meta">
+      <span class="muted small" id="qr-timer">&nbsp;</span>
+      <button class="btn btn-ghost btn-sm" id="qr-refresh" type="button">Actualizar código</button>
+    </div>
+    <p class="muted small">El código cambia cada poco tiempo y solo sirve para un pago.</p>
+  </div>
+  <div id="mode-receive" hidden>
+    <h2>Recibir {{ coin_name }}</h2>
+    <p class="muted small">Quien te quiera enviar {{ coin_name }} puede leer este código desde «Enviar» o escribir tu usuario:
+      <strong>@{{ current_user.username }}</strong></p>
+    <div class="qr-box receive" id="receive-box"><div class="spinner" aria-label="Generando código"></div></div>
+    <p class="muted small">Este código no sirve para cobrarte: solo para recibir.</p>
+  </div>
+</section>
+
+<section>
+  <div class="section-head"><h2>Últimos movimientos</h2><a href="{{ url_for('main.history') }}">Ver todos</a></div>
+  {% if recent %}
+  <ul class="tx-list" id="recent">{% for t in recent %}{{ tx_row(t) }}{% endfor %}</ul>
+  {% else %}
+  <p class="muted card">Todavía no tienes movimientos. Recarga tu monedero en el punto de recarga.</p>
+  {% endif %}
+</section>
+
+<div class="overlay" id="paid" hidden>
+  <div class="overlay-card ok">
+    <div class="overlay-icon">✓</div>
+    <h2 id="paid-title">Pago realizado</h2>
+    <p id="paid-text"></p>
+    <button class="btn btn-primary btn-block" type="button" data-close>Aceptar</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/wallet.js') }}?v={{ app_version }}"></script>{% endblock %}

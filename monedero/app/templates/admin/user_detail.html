@@ -1,0 +1,110 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pager %}
+{% from "admin/_tx_table.html" import tx_table %}
+{% block title %}{{ user.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>{{ user.name }}{% if not user.active %} <span class="tag">desactivado</span>{% endif %}</h1>
+    <p class="muted">@{{ user.username }}{% if user.email %} · {{ user.email }}{% endif %}{% if user.phone %} · {{ user.phone }}{% endif %}
+      · alta {{ user.created_at.strftime('%d/%m/%Y') }}</p>
+    <p>{% for r in user.roles %}<span class="role">{{ r }}</span>{% endfor %}</p>
+  </div>
+  <a class="btn btn-ghost" href="{{ url_for('admin.user_edit', user_id=user.id) }}">Editar / contraseña</a>
+</div>
+
+<section class="card access-card">
+  <div>
+    <h2>Acceso</h2>
+    {% if user.activated_at %}
+    <p class="small"><span class="status-ok">Cuenta activa</span> desde el {{ user.activated_at.strftime('%d/%m/%Y') }}
+      {% if user.last_login %}· último acceso {{ user.last_login.strftime('%d/%m/%Y %H:%M') }}{% endif %}</p>
+    {% else %}
+    <p class="small"><span class="status-ko">Pendiente de activar</span>: todavía no ha creado su contraseña.
+      {% if user.invite_status == 'enviada' %}Invitación enviada el {{ user.invited_at.strftime('%d/%m/%Y %H:%M') }}.
+      {% elif user.invite_status in ('pendiente', 'enviando') %}Invitación en cola de envío.
+      {% elif user.invite_status == 'error' %}<br><span class="error-text">La invitación no se pudo enviar: {{ user.invite_error }}</span>
+      {% else %}No se le ha enviado invitación.{% endif %}</p>
+    {% endif %}
+  </div>
+  <div class="access-actions">
+    {% if user.email %}
+    <form method="post" action="{{ url_for('admin.user_invite', user_id=user.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit" {{ 'disabled' if not mail_ok }}>
+        {{ 'Enviar enlace para cambiar la contraseña' if user.activated_at else ('Reenviar invitación' if user.invite_status else 'Enviar invitación') }}</button>
+    </form>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.user_link', user_id=user.id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost btn-sm" type="submit">Obtener enlace para enviarlo yo</button>
+    </form>
+  </div>
+  {% if access_link %}
+  <div class="access-link full">
+    <p class="small">Envía este enlace a {{ user.name }} por WhatsApp, SMS… Sirve una sola vez y caduca en
+      {{ '14 días' if access_link.purpose == 'invitacion' else '2 horas' }}:</p>
+    <div class="copy-row"><input readonly value="{{ access_link.url }}" id="access-url" aria-label="Enlace de acceso">
+      <button class="btn btn-primary btn-sm" type="button" onclick="var i=document.getElementById('access-url');i.select();navigator.clipboard&&navigator.clipboard.writeText(i.value);this.textContent='Copiado';">Copiar</button></div>
+  </div>
+  {% endif %}
+</section>
+
+<div class="grid-2">
+  <section class="card hero-stat">
+    <span class="label">Saldo total</span>
+    <p class="hero-number">{{ user.balance }}</p>
+    <span class="muted">{{ coin_name }}</span>
+    <table class="table pockets-table">
+      <thead><tr><th>Contenedor</th><th>Caducidad</th><th class="num">Saldo</th></tr></thead>
+      <tbody>
+      {% for p in pockets %}
+      <tr><td>{{ p.name }}{% if p.is_paid %} <span class="tag">pagado</span>{% elif p.transferable %} <span class="tag">traspasable</span>{% endif %}</td>
+        <td class="small">{{ p.expires_at.strftime('%d/%m/%Y') if p.expires_at else 'no caduca' }}</td>
+        <td class="num"><strong>{{ p.balance }}</strong></td></tr>
+      {% endfor %}
+      {% for p in old_pockets %}
+      <tr class="row-annulled"><td>{{ p.name }} <span class="tag">caducado</span></td>
+        <td class="small">{{ p.expires_at.strftime('%d/%m/%Y') if p.expires_at else '' }}</td><td class="num">0</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <div class="stack">
+    <form class="card stack" method="post" action="{{ url_for('admin.user_topup', user_id=user.id) }}">
+      <h2>Recargar (pagado, no caduca)</h2>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid inner">
+        <label>{{ coin_name|capitalize }} <input name="coins" type="number" min="1" step="1" inputmode="numeric" required></label>
+        <label>Importe cobrado (€) <input name="money" inputmode="decimal" placeholder="a {{ coin_price|replace('.', ',') }} €/u."></label>
+        <label>Forma de pago <select name="payment_method">{% for k, v in methods.items() %}<option value="{{ k }}">{{ v }}</option>{% endfor %}</select></label>
+      </div>
+      <button class="btn btn-primary" type="submit">Recargar</button>
+    </form>
+    <form class="card stack" method="post" action="{{ url_for('admin.user_assign', user_id=user.id) }}">
+      <h2>Asignar paquete</h2>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="filters assign-fields">{% include "admin/_assign_fields.html" %}</div>
+      <button class="btn btn-ghost" type="submit">Asignar</button>
+    </form>
+    <form class="card stack" method="post" action="{{ url_for('admin.user_adjust', user_id=user.id) }}">
+      <h2>Ajuste manual</h2>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-grid inner">
+        <label>{{ coin_name|capitalize }} (+ suma, − resta) <input name="delta" type="number" step="1" required placeholder="-5 o 10"></label>
+        <label>Contenedor
+          <select name="pocket_id">{% for p in pockets %}<option value="{{ p.id }}" {{ "selected" if p.is_paid }}>{{ p.name }} ({{ p.balance }})</option>{% endfor %}</select>
+        </label>
+        <label>Motivo <input name="concept" required placeholder="Corrección, regalo…"></label>
+      </div>
+      <button class="btn btn-ghost" type="submit">Aplicar ajuste</button>
+    </form>
+  </div>
+</div>
+
+<h2>Movimientos de su monedero</h2>
+{{ tx_table(pagination.items, show_user=false) }}
+{{ pager(pagination, 'admin.user_detail', user_id=user.id) }}
+<p><a href="{{ url_for('admin.transactions', usuario=user.id) }}">Ver también lo que ha vendido o recargado a otros →</a></p>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}?v={{ app_version }}"></script>{% endblock %}

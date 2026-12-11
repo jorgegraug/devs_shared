@@ -1,0 +1,42 @@
+{% macro tx_table(items, show_user=true) %}
+<div class="table-wrap">
+<table class="table">
+  <thead><tr>
+    <th>#</th><th>Fecha</th><th>Tipo</th>{% if show_user %}<th>Usuario</th>{% endif %}
+    <th class="num">{{ coin_name|capitalize }}</th><th class="num">Saldo</th><th>Detalle</th><th>Registrado por</th><th></th>
+  </tr></thead>
+  <tbody>
+  {% for t in items %}
+  <tr class="{{ 'row-annulled' if t.annulled }}">
+    <td class="muted">{{ t.id }}</td>
+    <td class="nowrap">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</td>
+    <td><span class="kind kind-{{ t.kind }}">{{ t.kind_label }}</span>{% if t.annulled %} <span class="tag">anulada</span>{% endif %}</td>
+    {% if show_user %}<td><a href="{{ url_for('admin.user_detail', user_id=t.user_id) }}">{{ t.user.name }}</a></td>{% endif %}
+    <td class="num {{ 'pos' if t.amount > 0 else 'neg' }}">{{ '%+d' % t.amount }}</td>
+    <td class="num">{{ t.balance_after }}</td>
+    <td class="small">
+      {{ t.concept or '' }}
+      {% if t.kind == 'recarga' %}<span class="muted">· {{ t.payment_label }}{% if t.money is not none %} · {{ '%.2f'|format(t.money)|replace('.', ',') }} €{% endif %}</span>{% endif %}
+      {% if t.kind == 'venta' and t.units %}<span class="muted">· {{ t.units }} ud.</span>{% endif %}
+      {% if t.moves|length > 1 or (t.moves and not t.moves[0].pocket.is_paid) %}<br>{% for m in t.moves %}<span class="pocket-tag">{{ m.pocket.name }} {{ '%+d' % m.amount }}</span>{% endfor %}{% endif %}
+    </td>
+    <td class="small">{{ t.operator.name if t.operator else '' }}</td>
+    <td>
+      {% if t.can_annul %}
+      <form method="post" action="{{ url_for('admin.transaction_annul', tx_id=t.id) }}"
+            onsubmit="var r = prompt('¿Anular el movimiento #{{ t.id }}? Indica el motivo (opcional):'); if (r === null) return false; this.reason.value = r; return true;">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="reason">
+        <input type="hidden" name="back" value="{{ request.full_path }}">
+        <button class="btn btn-ghost btn-xs" type="submit">Anular</button>
+      </form>
+      {% endif %}
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="9" class="muted">Sin movimientos.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endmacro %}

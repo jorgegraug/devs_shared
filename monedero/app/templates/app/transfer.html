@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Enviar {{ coin_name }}{% endblock %}
+{% block content %}
+<div id="transfer-app">
+  <section id="step-who">
+    <h1>Enviar {{ coin_name }}</h1>
+    <button class="btn btn-primary btn-block btn-lg" id="btn-scan" type="button">Leer QR de quien recibe</button>
+    <form class="card stack" id="by-username">
+      <label>O escribe su nombre de usuario
+        <input id="username" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="@usuario" required>
+      </label>
+      <button class="btn btn-ghost" type="submit">Buscar</button>
+      <p class="muted small">La otra persona puede enseñarte su código desde su monedero → «Recibir».</p>
+    </form>
+  </section>
+
+  <section id="step-amount" hidden>
+    <div class="card who">
+      <div><span class="muted small">Enviar a</span><strong id="who-name"></strong><span class="muted small" id="who-user"></span></div>
+      <button class="btn btn-ghost btn-sm" type="button" id="btn-change">Cambiar</button>
+    </div>
+    <label class="card"><span>{{ coin_name|capitalize }} a enviar</span>
+      <input id="amount" type="number" inputmode="numeric" min="1" step="1" placeholder="0">
+    </label>
+    {% if pockets|length > 1 %}
+    <label class="card"><span>Desde</span>
+      <select id="pocket">
+        {% for p in pockets %}
+        <option value="{{ p.id }}" data-balance="{{ p.balance }}" {{ 'selected' if p.is_paid }}>{{ p.name }} · {{ p.balance }} disponibles{% if p.expires_at %} · caduca {{ p.expires_at.strftime('%d/%m/%Y') }}{% endif %}</option>
+        {% endfor %}
+      </select>
+      <span class="muted small">Si envías de un paquete que caduca, a la otra persona le llegan con la misma caducidad.</span>
+    </label>
+    {% elif pockets %}
+    <input type="hidden" id="pocket" value="{{ pockets[0].id }}">
+    <p class="muted small">Disponible para enviar: {{ pockets[0].balance }} {{ coin_name }}.</p>
+    {% endif %}
+    <label class="card"><span>Mensaje (opcional)</span>
+      <input id="concept" maxlength="120" placeholder="Por la cena del sábado…">
+    </label>
+    <div class="sticky-action">
+      <button class="btn btn-primary btn-block btn-lg" id="btn-send" type="button" disabled>Enviar</button>
+    </div>
+  </section>
+
+  {% if recent %}
+  <section>
+    <h2>Mis últimos traspasos</h2>
+    <ul class="tx-list">
+      {% for t in recent %}
+      <li class="tx {{ 'tx-in' if t.amount > 0 else 'tx-out' }}{{ ' tx-annulled' if t.annulled }}"><div class="tx-main"><strong>{{ t.counterpart.name if t.counterpart else '' }}</strong>
+        <span class="muted small">{{ t.created_at.strftime('%d/%m %H:%M') }} · {{ t.kind_label }}</span></div>
+        <div class="tx-amount"><strong>{{ '%+d' % t.amount }}</strong></div></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  {% include "app/_scanner.html" %}
+
+  <div class="overlay" id="result" hidden>
+    <div class="overlay-card" id="result-card">
+      <div class="overlay-icon" id="result-icon"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <button class="btn btn-primary btn-block" id="btn-done" type="button">Aceptar</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/jsQR.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/transfer.js') }}?v={{ app_version }}"></script>
+{% endblock %}

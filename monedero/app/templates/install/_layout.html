@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Instalación{% endblock %}
+{% block body_class %}app auth install{% endblock %}
+{% block header %}{% endblock %}
+{% block tabbar %}{% endblock %}
+{% block content %}
+<div class="auth-card wizard">
+  <p class="wizard-kicker">Instalación del Monedero</p>
+  <ol class="wizard-steps" aria-label="Pasos">
+    {% for n, label in [(1, 'Acceso'), (2, 'Asociación'), (3, 'Administrador'), (4, 'Listo')] %}
+    <li class="{{ 'done' if n < step else ('on' if n == step) }}" {% if n == step %}aria-current="step"{% endif %}>
+      <span>{{ '✓' if n < step else n }}</span>{{ label }}</li>
+    {% endfor %}
+  </ol>
+  {% block wizard %}{% endblock %}
+</div>
+{% endblock %}

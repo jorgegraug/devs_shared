@@ -1,0 +1,79 @@
+{% extends "install/_layout.html" %}
+{% block wizard %}
+<h1>Tu asociación</h1>
+<form method="post" class="stack" id="org-form" enctype="multipart/form-data">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Nombre de la asociación
+    <input name="org_name" value="{{ data.org_name }}" required autofocus placeholder="Asociación Cultural El Puente">
+  </label>
+  <label>Nombre corto (aparece bajo el icono del móvil)
+    <input name="org_short" value="{{ data.org_short }}" maxlength="24" placeholder="El Puente">
+  </label>
+  <label>Dirección web (dominio) donde estará el monedero
+    <input name="base_url" value="{{ data.base_url }}" required inputmode="url" autocapitalize="none" spellcheck="false"
+           placeholder="https://monedero.miasociacion.org">
+    <span class="muted small">Es la dirección que usarán los socios y la que irá en el cartel con QR para instalar la app.</span>
+  </label>
+  {% if host_differs %}
+  <p class="flash">Ahora mismo estás entrando por <strong>{{ request.host }}</strong>. Si el dominio definitivo es otro,
+    no pasa nada: apúntalo aquí y configúralo en el hosting. Podrás cambiarlo después en <em>Administración → Ajustes</em>.</p>
+  {% endif %}
+
+  <div class="color-row">
+    <label>Color principal
+      <input type="color" name="brand_color" value="{{ data.brand_color }}" id="brand-color">
+    </label>
+    <div class="preview" aria-hidden="true">
+      <div class="preview-bar" id="preview-bar"><span id="preview-initials">A</span> Monedero</div>
+      <span class="muted small">Así se verá la barra superior. Si el color es muy claro, se oscurece para que el texto se lea.</span>
+    </div>
+  </div>
+
+  <label>Logo (opcional)
+    <input type="file" name="logo" accept="image/png,image/jpeg,image/webp,image/gif">
+    <span class="muted small">{% if data.logo_version %}Ya has subido un logo; elige otro solo si quieres cambiarlo. {% endif %}PNG con fondo transparente, JPG o WebP. Podrás cambiarlo después en Ajustes.</span>
+  </label>
+  <label class="check"><input type="checkbox" name="logo_as_icon" {{ 'checked' if data.get('logo_as_icon', True) }}>
+    <span>Usar el logo también como <strong>icono de la app</strong> (si no, se usan las iniciales)</span></label>
+
+  <div class="form-grid inner two">
+    <label>Nombre de la moneda (plural)
+      <input name="coin_name" value="{{ data.coin_name }}" placeholder="monedas, fichas, tickets…">
+    </label>
+    <label>Precio de cada moneda (€)
+      <input name="coin_price" value="{{ data.coin_price }}" inputmode="decimal">
+    </label>
+  </div>
+  <p class="muted small">El precio sirve para proponer el importe a cobrar en cada recarga. Todo se puede cambiar después.</p>
+
+  <div class="wizard-nav">
+    <a class="btn btn-ghost" href="{{ url_for('install.start') }}">Atrás</a>
+    <button class="btn btn-primary" type="submit">Continuar</button>
+  </div>
+</form>
+<script>
+(function () {
+  var input = document.getElementById("brand-color"), bar = document.getElementById("preview-bar");
+  var name = document.querySelector("[name=org_name]"), ini = document.getElementById("preview-initials");
+  function lum(h) {
+    var c = [1, 3, 5].map(function (i) { var v = parseInt(h.substr(i, 2), 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  function darken(h) {
+    var rgb = [1, 3, 5].map(function (i) { return parseInt(h.substr(i, 2), 16); });
+    var hex = function () { return "#" + rgb.map(function (v) { return ("0" + Math.round(v).toString(16)).slice(-2); }).join(""); };
+    while (lum(hex()) > 0.18) { rgb = rgb.map(function (v) { return v * 0.9; }); }
+    return hex();
+  }
+  function update() {
+    bar.style.background = darken(input.value);
+    // mismas reglas que el icono (app/branding.py: initials)
+    var stop = ["de", "del", "la", "las", "el", "los", "y", "i", "a", "en", "asociacion", "associacio", "club"];
+    var plain = (name.value || "").normalize("NFD").replace(/[̀-ͯ]/g, "");
+    var w = (plain.match(/[A-Za-z0-9]+/g) || []).filter(function (x) { return stop.indexOf(x.toLowerCase()) < 0; });
+    ini.textContent = !w.length ? "M" : (w.length >= 2 && w[0].length <= 8 ? w[0][0] + w[1][0] : w[0][0]).toUpperCase();
+  }
+  input.addEventListener("input", update); name.addEventListener("input", update); update();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,70 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pager %}
+{% block title %}Usuarios{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Usuarios</h1>
+  <div class="access-actions">
+    <a class="btn btn-ghost" href="{{ url_for('admin.import_users') }}">Importar listado</a>
+    <a class="btn btn-primary" href="{{ url_for('admin.user_new') }}">+ Dar de alta</a>
+  </div>
+</div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ q }}" placeholder="Buscar nombre, usuario, email, teléfono">
+  <select name="rol" aria-label="Rol">
+    <option value="">Todos</option>
+    <option value="venta" {{ 'selected' if role == 'venta' }}>Pueden vender</option>
+    <option value="recarga" {{ 'selected' if role == 'recarga' }}>Pueden recargar</option>
+    <option value="admin" {{ 'selected' if role == 'admin' }}>Administradores</option>
+    <option value="inactivos" {{ 'selected' if role == 'inactivos' }}>Desactivados</option>
+    <option value="pendientes" {{ 'selected' if role == 'pendientes' }}>Pendientes de activar</option>
+  </select>
+  <button class="btn btn-ghost btn-sm" type="submit">Filtrar</button>
+</form>
+{% if role == 'pendientes' and pagination.total %}
+<form method="post" action="{{ url_for('admin.invite_pending') }}" class="filters">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <span class="muted small">Personas que aún no han creado su contraseña. Puedes reenviar la invitación a las que no la recibieron o tuvieron un error.</span>
+  <button class="btn btn-ghost btn-sm" type="submit">Enviar invitación a las que no la tienen</button>
+</form>
+{% endif %}
+
+<form method="post" action="{{ url_for('admin.users_assign') }}" id="assign-form" class="assign-form">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="q" value="{{ q }}">
+  <input type="hidden" name="rol" value="{{ role }}">
+  <div class="bulk-bar">
+    <strong>Asignar paquete</strong>
+    {% include "admin/_assign_fields.html" %}
+    <select name="scope" aria-label="A quién">
+      <option value="marcados">a los marcados (0)</option>
+      <option value="filtro">a todos los de este filtro ({{ pagination.total }})</option>
+    </select>
+    <button class="btn btn-primary btn-sm" type="submit">Asignar</button>
+    {% if not packages %}<a class="small" href="{{ url_for('admin.packages') }}">Crear paquetes</a>{% endif %}
+  </div>
+
+  <div class="table-wrap card">
+  <table class="table">
+    <thead><tr><th class="check-cell"><input type="checkbox" id="check-all" aria-label="Marcar todos"></th>
+      <th>Nombre</th><th>Usuario</th><th>Permisos</th><th class="num">Saldo</th><th>Último acceso</th></tr></thead>
+    <tbody>
+    {% for u in pagination.items %}
+    <tr class="{{ 'row-annulled' if not u.active }}">
+      <td class="check-cell">{% if u.active %}<input type="checkbox" name="user_ids" value="{{ u.id }}" aria-label="Marcar {{ u.name }}">{% endif %}</td>
+      <td><a href="{{ url_for('admin.user_detail', user_id=u.id) }}"><strong>{{ u.name }}</strong></a>{% if not u.active %} <span class="tag">desactivado</span>{% elif not u.activated_at %} <span class="tag" title="{{ u.invite_error or '' }}">{{ 'invitación con error' if u.invite_status == 'error' else ('invitado' if u.invite_status else 'sin activar') }}</span>{% endif %}</td>
+      <td class="muted">@{{ u.username }}</td>
+      <td>{% for r in u.roles %}<span class="role">{{ r }}</span>{% endfor %}</td>
+      <td class="num"><strong>{{ u.balance }}</strong></td>
+      <td class="small muted">{{ u.last_login.strftime('%d/%m/%Y %H:%M') if u.last_login else 'nunca' }}</td>
+    </tr>
+    {% else %}
+    <tr><td colspan="6" class="muted">No hay usuarios con ese filtro.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</form>
+{{ pager(pagination, 'admin.users', q=q, rol=role) }}
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/admin.js') }}?v={{ app_version }}"></script>{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "admin/_layout.html" %}
+{% from "_macros.html" import pager %}
+{% from "admin/_tx_table.html" import tx_table %}
+{% block title %}Movimientos{% endblock %}
+{% block content %}
+{% set args = request.args.to_dict() %}
+{% set _ = args.pop('page', None) %}
+<div class="page-head">
+  <h1>Movimientos</h1>
+  <a class="btn btn-ghost" href="{{ url_for('admin.transactions_csv', **args) }}">Exportar CSV (Excel)</a>
+</div>
+<form class="filters" method="get">
+  <input type="search" name="q" value="{{ args.q or '' }}" placeholder="Usuario o concepto">
+  <select name="tipo" aria-label="Tipo">
+    <option value="">Todos los tipos</option>
+    {% for k, v in kinds.items() %}<option value="{{ k }}" {{ 'selected' if args.tipo == k }}>{{ v }}</option>{% endfor %}
+  </select>
+  <select name="usuario" aria-label="Persona">
+    <option value="">Cualquier persona</option>
+    {% for u in staff %}<option value="{{ u.id }}" {{ 'selected' if args.usuario == u.id|string }}>{{ u.name }}</option>{% endfor %}
+  </select>
+  <input type="date" name="desde" value="{{ args.desde or '' }}" aria-label="Desde">
+  <input type="date" name="hasta" value="{{ args.hasta or '' }}" aria-label="Hasta">
+  <button class="btn btn-ghost btn-sm" type="submit">Filtrar</button>
+</form>
+<div class="card">{{ tx_table(pagination.items) }}</div>
+{{ pager(pagination, 'admin.transactions', **args) }}
+{% endblock %}

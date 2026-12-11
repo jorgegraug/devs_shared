@@ -1,0 +1,112 @@
+{% extends "admin/_layout.html" %}
+{% block title %}Informes{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Informe por email</h1></div>
+<p class="muted">Resumen periódico: venta de {{ coin_name }} (recargas pagadas) e ingresos, consumo, regalos en paquetes,
+  traspasos, caducidades, saldo en circulación, productos más vendidos…</p>
+
+<div class="grid-2">
+  <form method="post" class="card stack" id="report-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <h2>Programación</h2>
+    <label class="check"><input type="checkbox" name="report_enabled" {{ 'checked' if s.report_enabled == '1' }}>
+      <span><strong>Enviar el informe automáticamente</strong>{% if s.report_enabled == '1' %} — {{ schedule|lower }}{% endif %}</span></label>
+    <div class="form-grid inner">
+      <label>Periodicidad
+        <select name="report_frequency" id="freq">
+          {% for k, v in frequencies.items() %}<option value="{{ k }}" {{ 'selected' if s.report_frequency == k }}>{{ v }}</option>{% endfor %}
+        </select>
+      </label>
+      <label data-freq="semanal">Día de la semana
+        <select name="report_weekday">
+          {% for d in weekdays %}<option value="{{ loop.index0 }}" {{ 'selected' if s.report_weekday == loop.index0|string }}>{{ d|capitalize }}</option>{% endfor %}
+        </select>
+      </label>
+      <label data-freq="mensual">Día del mes
+        <input name="report_monthday" type="number" min="1" max="28" value="{{ s.report_monthday }}">
+      </label>
+      <label>Hora
+        <select name="report_hour">{% for h in range(24) %}<option value="{{ h }}" {{ 'selected' if s.report_hour == h|string }}>{{ '%02d' % h }}:00</option>{% endfor %}</select>
+      </label>
+    </div>
+    <label>Destinatarios (separados por comas)
+      <textarea name="report_recipients" rows="2" placeholder="tesoreria@asociacion.org, junta@asociacion.org">{{ s.report_recipients }}</textarea>
+    </label>
+    <p class="muted small">Cada informe cubre el periodo anterior: el diario, el día anterior; el semanal, los 7 días anteriores;
+      el mensual, el mes anterior.{% if s.report_enabled == '1' and next_slot %} Próximo envío: <strong>{{ next_slot.strftime('%d/%m/%Y %H:%M') }}</strong>.{% endif %}</p>
+
+    <h2>Servidor de correo (SMTP)</h2>
+    <p class="muted small">Los datos te los da tu hosting (por ejemplo, la cuenta de correo creada en cPanel) o tu proveedor de email.</p>
+    <div class="form-grid inner">
+      <label>Servidor <input name="smtp_host" value="{{ s.smtp_host }}" placeholder="mail.asociacion.org" autocapitalize="none"></label>
+      <label>Puerto <input name="smtp_port" type="number" value="{{ s.smtp_port }}"></label>
+      <label>Seguridad
+        <select name="smtp_security">
+          <option value="starttls" {{ 'selected' if s.smtp_security == 'starttls' }}>STARTTLS (puerto 587)</option>
+          <option value="ssl" {{ 'selected' if s.smtp_security == 'ssl' }}>SSL/TLS (puerto 465)</option>
+          <option value="none" {{ 'selected' if s.smtp_security == 'none' }}>Ninguna</option>
+        </select>
+      </label>
+      <label>Usuario <input name="smtp_user" value="{{ s.smtp_user }}" autocomplete="off" autocapitalize="none"></label>
+      <label>Contraseña
+        <input name="smtp_password" type="password" autocomplete="new-password" placeholder="{{ '•••••••• (guardada)' if s.smtp_password else '' }}">
+        {% if s.smtp_password %}<span class="check inline small"><input type="checkbox" name="smtp_password_clear"> borrar la guardada</span>{% endif %}
+      </label>
+      <label>Remitente <input name="smtp_from" value="{{ s.smtp_from }}" placeholder="monedero@asociacion.org" autocapitalize="none"></label>
+    </div>
+    <button class="btn btn-primary" type="submit">Guardar</button>
+  </form>
+
+  <div class="stack">
+    <form class="card stack" method="post" action="{{ url_for('admin.report_send') }}" id="send-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <h2>Ver o enviar ahora</h2>
+      <div class="form-grid inner two">
+        <label>Desde <input type="date" name="desde" value="{{ period_start.strftime('%Y-%m-%d') }}"></label>
+        <label>Hasta <input type="date" name="hasta" value="{{ period_end.strftime('%Y-%m-%d') }}"></label>
+      </div>
+      <div class="wizard-nav">
+        <button class="btn btn-ghost" type="button" id="btn-preview">Vista previa</button>
+        <button class="btn btn-ghost" type="submit" name="solo_yo" value="1">Enviármelo a mí</button>
+        <button class="btn btn-primary" type="submit" {{ 'disabled' if not recipients }}>Enviar a los destinatarios</button>
+      </div>
+      <p class="muted small">«Enviármelo a mí» sirve para probar la configuración del correo; usa el email de tu usuario.</p>
+    </form>
+
+    <section class="card">
+      <h2>Envíos recientes</h2>
+      {% if logs %}
+      <table class="table">
+        <thead><tr><th>Fecha</th><th>Periodo</th><th>Tipo</th><th>Estado</th></tr></thead>
+        <tbody>{% for l in logs %}
+          <tr><td class="nowrap small">{{ l.sent_at.strftime('%d/%m/%Y %H:%M') }}</td>
+            <td class="small">{{ l.period_start.strftime('%d/%m') if l.period_start }}–{{ (l.period_end).strftime('%d/%m') if l.period_end }}</td>
+            <td class="small">{{ l.trigger }}</td>
+            <td class="small">{% if l.ok %}<span class="status-ok">Enviado</span>{% else %}<span class="status-ko" title="{{ l.error }}">Error</span><br><span class="muted">{{ l.error }}</span>{% endif %}</td></tr>
+        {% endfor %}</tbody>
+      </table>
+      {% else %}<p class="muted">Aún no se ha enviado ningún informe.</p>{% endif %}
+    </section>
+
+    <section class="card">
+      <h2>¿Cómo se envía solo?</h2>
+      <p class="small">La propia web lanza el envío cuando llega la hora, aprovechando las visitas de los usuarios.
+        Para que sea puntual aunque nadie entre, añade un <strong>trabajo de cron</strong> en el hosting (cada hora) con:</p>
+      <p><code class="block">curl -s {{ cron_url }}</code></p>
+      <p class="muted small">o, si el hosting lo permite, <code>python scripts/tareas.py</code> desde la carpeta del monedero.
+        La dirección es secreta: no la compartas.</p>
+    </section>
+  </div>
+</div>
+<script>
+(function () {
+  var freq = document.getElementById("freq");
+  function sync() { document.querySelectorAll("[data-freq]").forEach(function (el) { el.hidden = el.dataset.freq !== freq.value; }); }
+  freq.addEventListener("change", sync); sync();
+  document.getElementById("btn-preview").addEventListener("click", function () {
+    var f = document.getElementById("send-form");
+    window.open("{{ url_for('admin.report_preview') }}?desde=" + f.desde.value + "&hasta=" + f.hasta.value, "_blank");
+  });
+})();
+</script>
+{% endblock %}

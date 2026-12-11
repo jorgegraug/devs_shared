@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plantilla de la app Android del Monedero.
+     El servidor de cada asociación sustituye al generar su APK (app/android.py):
+       - el paquete es.monedero.mxxxxxxxxxxxxxxxx (mismo largo, uno por instalación)
+       - versionCode 2071111111 (marca que se reemplaza)
+       - el nombre (cadena app_name), los iconos y assets/config.json (dirección, color). -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="es.monedero.mxxxxxxxxxxxxxxxx"
+    android:versionCode="2071111111"
+    android:versionName="1.4.0">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:supportsRtl="true"
+        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        <activity
+            android:name="monedero.app.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTask"
+            android:screenOrientation="portrait"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

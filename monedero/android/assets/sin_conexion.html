@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sin conexión</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; font-family: sans-serif; background: #f4f5f2; color: #121614; }
+  .card { margin: 16px; max-width: 360px; padding: 28px 22px; background: #fff; border-radius: 20px; text-align: center; box-shadow: 0 10px 40px rgba(0,0,0,.12); }
+  h1 { font-size: 1.4rem; margin: 0 0 8px; }
+  p { color: #4f5752; }
+  a { display: block; margin-top: 18px; padding: 14px; border-radius: 12px; background: #0f3d3e; color: #fff; text-decoration: none; font-weight: bold; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>Sin conexión</h1>
+  <p>El monedero necesita internet para mostrar tu saldo y generar el código de pago.</p>
+  <a id="retry" href="#">Reintentar</a>
+</div>
+<script>
+  var url = decodeURIComponent(location.hash.slice(1) || "");
+  document.getElementById("retry").href = url ? url + "/?source=apk" : "#";
+</script>
+</body>
+</html>

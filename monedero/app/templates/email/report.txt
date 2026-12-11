@@ -1,0 +1,23 @@
+{% macro money(v) %}{{ ('%.2f'|format(v or 0))|replace('.', ',') }} €{% endmacro -%}
+MONEDERO · {{ org_name }}
+Informe del {{ r.start.strftime('%d/%m/%Y') }} al {{ r.last_day.strftime('%d/%m/%Y') }}
+
+Ingresos (beneficio): {{ money(r.topups_money) }}  ({{ r.topups_n }} recargas)
+Venta de {{ coin_name }} (recargas pagadas): {{ r.topups_coins }}
+Consumo de {{ coin_name }}: {{ r.sales_coins }}  ({{ r.sales_n }} ventas, {{ r.sales_units }} unidades)
+Ticket medio: {{ r.avg_ticket }} · Compradores distintos: {{ r.buyers }}
+Regalo en paquetes: {{ r.assigned_coins }}  ({{ r.assigned_n }} asignaciones)
+Traspasos entre usuarios: {{ r.transfers_coins }}  ({{ r.transfers_n }} traspasos)
+Pérdida por caducidad: {{ r.expired_coins }}
+En circulación ahora: {{ r.circulating }}  ({{ r.circ_paid }} de pago, {{ r.circ_packages }} de paquetes)
+Valor del consumo: {{ money(r.consumed_value) }} · Saldo de pago pendiente de consumir: {{ money(r.pending_value) }}
+
+Productos más vendidos:
+{% for name, units, coins in r.product_rows %}  - {{ name }}: {{ units }} ud. ({{ coins }} {{ coin_name }})
+{% else %}  (sin ventas)
+{% endfor %}
+Recargas por forma de pago:
+{% for m, n, coins, money_txt in r.method_rows %}  - {{ m }}: {{ n }} recargas, {{ coins }} {{ coin_name }}, {{ money_txt }}
+{% else %}  (sin recargas)
+{% endfor %}
+{% if base_url %}Panel: {{ base_url }}/admin/{% endif %}

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>{% block title %}Monedero{% endblock %} · {{ org_name }}</title>
+  <meta name="csrf-token" content="{{ csrf_token() }}">
+  <meta name="theme-color" content="{{ brand.brand }}">
+  <meta name="color-scheme" content="light dark">
+  <link rel="manifest" href="{{ url_for('manifest') }}">
+  <link rel="icon" type="image/png" sizes="32x32" href="{{ icon_url('favicon-32.png') }}">
+  <link rel="apple-touch-icon" href="{{ icon_url('apple-touch-icon.png') }}">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="{{ org_short }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}?v={{ app_version }}">
+  <style>:root { --brand: {{ brand.brand }}; --brand-2: {{ brand.brand_2 }}; }</style>
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}app{% endblock %}" data-coin="{{ coin_name }}">
+  {% block header %}
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('main.home') }}">
+      {% if logo_url() %}<img class="brand-logo" src="{{ logo_url() }}" alt="">{% else %}<img src="{{ icon_url('icon-192.png') }}" alt="" width="28" height="28">{% endif %}
+      <span>Monedero <small>{{ org_name }}</small></span>
+    </a>
+    {% if current_user.is_authenticated %}
+    <details class="menu">
+      <summary aria-label="Menú">{{ current_user.name.split(' ')[0] }} ▾</summary>
+      <div class="menu-panel">
+        <a href="{{ url_for('main.history') }}">Mis movimientos</a>
+        {% if setting_flag('transfers_enabled') %}<a href="{{ url_for('main.transfer_page') }}">Enviar {{ coin_name }}</a>{% endif %}
+        <a href="{{ url_for('auth.account') }}">Cambiar contraseña</a>
+        {% if current_user.is_admin %}<a href="{{ url_for('admin.dashboard') }}">Administración</a>{% endif %}
+        <a href="{{ url_for('main.app_page') }}" data-hide-in-app>Instalar la app</a>
+        <form method="post" action="{{ url_for('auth.logout') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="linklike">Cerrar sesión</button>
+        </form>
+      </div>
+    </details>
+    {% endif %}
+  </header>
+  {% endblock %}
+
+  <main class="{% block main_class %}container{% endblock %}">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for cat, msg in messages %}<div class="flash flash-{{ cat }}" role="status">{{ msg }}</div>{% endfor %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  {% block tabbar %}
+  {% if current_user.is_authenticated %}
+  <nav class="tabbar" aria-label="Secciones">
+    <a href="{{ url_for('main.home') }}" class="{{ 'on' if request.endpoint == 'main.home' }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h15a3 3 0 0 1 3 3v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Zm0 0 12-3v3M16 14h2"/></svg>
+      <span>Monedero</span></a>
+    {% if current_user.can_sell %}
+    <a href="{{ url_for('main.sell_page') }}" class="{{ 'on' if request.endpoint == 'main.sell_page' }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2"/></svg>
+      <span>Vender</span></a>
+    {% endif %}
+    {% if current_user.can_topup %}
+    <a href="{{ url_for('main.topup_page') }}" class="{{ 'on' if request.endpoint == 'main.topup_page' }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>
+      <span>Recargar</span></a>
+    {% endif %}
+    <a href="{{ url_for('main.history') }}" class="{{ 'on' if request.endpoint == 'main.history' }}">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Historial</span></a>
+  </nav>
+  {% endif %}
+  {% endblock %}
+
+  <script src="{{ url_for('static', filename='js/app.js') }}?v={{ app_version }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

@@ -1,0 +1,25 @@
+{% extends "install/_layout.html" %}
+{% block wizard %}
+{% if logo_url() %}<img class="auth-logo is-logo" src="{{ logo_url() }}" alt="{{ org_name }}">{% else %}<img class="auth-logo" src="{{ icon_url('icon-192.png') }}" alt="Icono de la app" width="88" height="88">{% endif %}
+<h1>¡Monedero instalado!</h1>
+<p class="muted">{{ org_name }} ya tiene su monedero en <strong>{{ base_url }}</strong></p>
+
+{% if not secure %}
+<div class="flash flash-error">Ahora mismo la web no va por <strong>https</strong>. Activa el certificado SSL del dominio
+  en el hosting (normalmente «Let's Encrypt» o «SSL gratuito»): sin él no funcionarán la cámara ni la instalación en móviles.</div>
+{% endif %}
+{% if host_differs %}
+<div class="flash">Has configurado <strong>{{ base_url }}</strong>, pero estás entrando por <strong>{{ request.host }}</strong>.
+  Cuando el dominio apunte a este servidor, entra por esa dirección.</div>
+{% endif %}
+
+<h2>Siguientes pasos</h2>
+<ol class="steps">
+  <li><a href="{{ url_for('admin.users') }}">Da de alta</a> a las personas que van a <strong>recargar</strong> y a <strong>vender</strong>.</li>
+  <li>Opcional: crea los <a href="{{ url_for('admin.products') }}">productos</a> que se venden (café, entrada…).</li>
+  <li>Imprime el <a href="{{ url_for('admin.poster') }}">cartel con el QR</a> para que los socios instalen la app.</li>
+  <li>Da de alta a los socios y entrégales su usuario y contraseña.</li>
+</ol>
+<a class="btn btn-primary btn-block" href="{{ url_for('admin.dashboard') }}">Ir al panel de administración</a>
+<a class="btn btn-ghost btn-block" href="{{ url_for('admin.poster') }}">Ver el cartel para imprimir</a>
+{% endblock %}

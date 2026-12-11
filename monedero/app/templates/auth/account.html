@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Cambiar contraseña{% endblock %}
+{% block content %}
+<h1>Cambiar contraseña</h1>
+<form method="post" class="card stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Contraseña actual <input name="current" type="password" autocomplete="current-password" required></label>
+  <label>Nueva contraseña (mín. 6) <input name="new" type="password" minlength="6" autocomplete="new-password" required></label>
+  <label>Repite la nueva <input name="confirm" type="password" minlength="6" autocomplete="new-password" required></label>
+  <button class="btn btn-primary" type="submit">Guardar</button>
+</form>
+{% endblock %}

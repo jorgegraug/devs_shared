@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Recuperar contraseña{% endblock %}
+{% block body_class %}app auth{% endblock %}
+{% block header %}{% endblock %}
+{% block tabbar %}{% endblock %}
+{% block content %}
+<div class="auth-card">
+  <h1>¿Has olvidado tu contraseña?</h1>
+  {% if sent %}
+  <p>Si hay una cuenta con esos datos y tiene email, te hemos enviado un enlace para elegir una contraseña nueva.
+    Caduca en 2 horas. Mira también en la carpeta de spam.</p>
+  <p class="muted small">¿No te llega? Pide a la organización que te cambie la contraseña desde el panel.</p>
+  {% else %}
+  <p class="muted">Escribe tu usuario o tu email y te enviaremos un enlace para elegir una contraseña nueva.</p>
+  <form method="post" class="stack">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Usuario o email
+      <input name="login" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    </label>
+    <button class="btn btn-primary btn-block" type="submit">Enviar enlace</button>
+  </form>
+  {% endif %}
+  <p class="small"><a href="{{ url_for('auth.login') }}">Volver a entrar</a></p>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+{% extends "install/_layout.html" %}
+{% block wizard %}
+<h1>Bienvenida</h1>
+<p class="muted">Vamos a dejar el monedero listo para tu asociación en tres pasos.</p>
+
+<h2>Comprobaciones del servidor</h2>
+<ul class="checks">
+  {% for label, ok, detail in checks %}
+  <li class="{{ 'ok' if ok else ('warn' if ok is none else 'ko') }}">
+    <span class="check-icon" aria-hidden="true">{{ '✓' if ok else ('!' if ok is none else '✕') }}</span>
+    <div><strong>{{ label }}</strong><span class="muted small">{{ detail }}</span></div>
+  </li>
+  {% endfor %}
+</ul>
+
+<form method="post" class="stack">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Código de instalación
+    <input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX" required autofocus>
+  </label>
+  <p class="muted small">Por seguridad, solo quien tiene acceso a los ficheros del servidor puede instalar.
+    Encontrarás el código en el fichero <code>instance/codigo_instalacion.txt</code>
+    (desde el administrador de archivos del hosting o por FTP). Si lo has arrancado en tu ordenador, también aparece en la ventana negra.</p>
+  <button class="btn btn-primary btn-block" type="submit">Continuar</button>
+</form>
+{% endblock %}

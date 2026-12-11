@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Vender{% endblock %}
+{% block content %}
+<div id="sell-app">
+  <section id="step-amount">
+    <h1>Nueva venta</h1>
+    {% if products %}
+    <div class="products" id="products">
+      {% for p in products %}
+      <div class="product" data-id="{{ p.id }}" data-price="{{ p.price }}" data-name="{{ p.name }}">
+        <button type="button" class="product-add" aria-label="Añadir {{ p.name }}">
+          <span class="product-name">{{ p.name }}</span>
+          <span class="product-price">{{ p.price }} {{ coin_name }}</span>
+        </button>
+        <div class="qty">
+          <button type="button" class="qty-btn" data-delta="-1" aria-label="Quitar uno">−</button>
+          <output class="qty-n">0</output>
+          <button type="button" class="qty-btn" data-delta="1" aria-label="Añadir uno">+</button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <label class="card free-amount">
+      <span>{{ 'Otro importe' if products else 'Coste de la venta' }} ({{ coin_name }})</span>
+      <input id="free-amount" type="number" inputmode="numeric" min="0" step="1" placeholder="0">
+    </label>
+    <label class="card">
+      <span>Concepto (opcional)</span>
+      <input id="concept" maxlength="120" placeholder="Ej.: bebida, entrada…">
+    </label>
+
+    <div class="sticky-action">
+      <div class="total-line"><span>Total</span><strong><span id="total">0</span> {{ coin_name }}</strong></div>
+      <button class="btn btn-primary btn-block btn-lg" id="btn-charge" type="button" disabled>Cobrar · leer QR</button>
+      <button class="btn btn-ghost btn-block btn-sm" id="btn-clear" type="button">Borrar</button>
+    </div>
+
+    {% if recent %}
+    <section>
+      <h2>Mis últimas ventas</h2>
+      <ul class="tx-list">
+        {% for t in recent %}
+        <li class="tx{{ ' tx-annulled' if t.annulled }}"><div class="tx-main"><strong>{{ t.user.name }}</strong>
+          <span class="muted small">{{ t.created_at.strftime('%d/%m %H:%M') }} · {{ t.concept }}</span></div>
+          <div class="tx-amount"><strong>{{ -t.amount }}</strong>{% if t.annulled %}<span class="tag">anulada</span>{% endif %}</div></li>
+        {% endfor %}
+      </ul>
+    </section>
+    {% endif %}
+  </section>
+
+  {% include "app/_scanner.html" %}
+
+  <div class="overlay" id="result" hidden>
+    <div class="overlay-card" id="result-card">
+      <div class="overlay-icon" id="result-icon"></div>
+      <h2 id="result-title"></h2>
+      <p id="result-text"></p>
+      <button class="btn btn-primary btn-block" id="btn-again" type="button">Cobrar otra vez el mismo importe</button>
+      <button class="btn btn-ghost btn-block" id="btn-new" type="button">Nueva venta</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='vendor/jsQR.js') }}"></script>
+<script src="{{ url_for('static', filename='js/scanner.js') }}?v={{ app_version }}"></script>
+<script src="{{ url_for('static', filename='js/sell.js') }}?v={{ app_version }}"></script>
+{% endblock %}

@@ -1,0 +1,5 @@
+Copia de seguridad del monedero de {{ org_name }}: {{ filename }}
+Va adjunta y cifrada con la contraseña de las copias (AES-256).
+
+Guarda este correo: es tu copia fuera del servidor. Para restaurarla: Administración → Copias de seguridad →
+Restaurar desde un fichero, con la contraseña de las copias. Sin la contraseña no se puede abrir.
